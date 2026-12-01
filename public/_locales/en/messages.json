@@ -1,0 +1,87 @@
+{
+  "extensionName": { "message": "MemeCam" },
+  "extensionDescription": {
+    "message": "Swap your webcam for a meme during a call, with one key press."
+  },
+  "commandRestore": { "message": "Go back to the webcam" },
+  "commandSlot1": { "message": "Show the meme on shortcut 1" },
+  "commandSlot2": { "message": "Show the meme on shortcut 2" },
+  "commandSlot3": { "message": "Show the meme on shortcut 3" },
+  "commandSlot4": { "message": "Show the meme on shortcut 4" },
+  "commandSlot5": { "message": "Show the meme on shortcut 5" },
+  "commandSlot6": { "message": "Show the meme on shortcut 6" },
+  "commandSlot7": { "message": "Show the meme on shortcut 7" },
+  "commandSlot8": { "message": "Show the meme on shortcut 8" },
+  "commandSlot9": { "message": "Show the meme on shortcut 9" },
+
+  "enableToggle": { "message": "MemeCam on" },
+  "statusDisabled": { "message": "MemeCam is off" },
+  "statusDisabledHint": { "message": "Your camera goes straight to the call." },
+  "statusNoCall": { "message": "No call open" },
+  "statusNoCallHint": { "message": "Open Google Meet to start." },
+  "statusReload": { "message": "Reload the call tab" },
+  "statusReloadHint": { "message": "It was open before MemeCam was ready." },
+  "statusUnsupported": { "message": "Not supported here" },
+  "statusUnsupportedHint": { "message": "This browser cannot replace the video of a call." },
+  "statusCameraOff": { "message": "Camera off" },
+  "statusCameraOffHint": {
+    "message": "Turn your camera on in the call. If it is already on, turn it off and on again."
+  },
+  "statusCamera": { "message": "Showing your camera" },
+  "statusCameraHint": { "message": "Pick a meme or press its shortcut." },
+  "statusMeme": {
+    "message": "Showing $NAME$",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "statusMemeHint": { "message": "Everyone in the call sees it instead of your camera." },
+  "restoreButton": { "message": "Back to camera" },
+
+  "autoRestoreLabel": { "message": "Back to camera after" },
+  "autoRestoreSeconds": {
+    "message": "$SECONDS$ s",
+    "placeholders": { "seconds": { "content": "$1" } }
+  },
+  "autoRestoreManual": { "message": "Manual" },
+
+  "libraryTitle": { "message": "Meme library" },
+  "emptyLibrary": { "message": "No memes yet" },
+  "emptyLibraryHint": { "message": "Add an image to react with it in your next call." },
+  "showMeme": {
+    "message": "Show $NAME$",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "onAir": { "message": "On air" },
+  "uploadButton": { "message": "Add images" },
+  "manageButton": { "message": "Manage library" },
+  "shortcutsButton": { "message": "Change keys" },
+  "dropHint": { "message": "Drop images here, or" },
+  "chooseFiles": { "message": "choose files" },
+  "importFailed": {
+    "message": "$NAME$ could not be read as an image.",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "defaultMemeName": { "message": "Meme" },
+
+  "nameLabel": { "message": "Name" },
+  "slotLabel": { "message": "Shortcut" },
+  "slotNone": { "message": "No shortcut" },
+  "slotOption": {
+    "message": "Shortcut $SLOT$ · $KEY$",
+    "placeholders": { "slot": { "content": "$1" }, "key": { "content": "$2" } }
+  },
+  "slotOptionNoKey": {
+    "message": "Shortcut $SLOT$ · no key yet",
+    "placeholders": { "slot": { "content": "$1" } }
+  },
+  "slotChip": {
+    "message": "Shortcut $SLOT$",
+    "placeholders": { "slot": { "content": "$1" } }
+  },
+  "deleteButton": { "message": "Delete" },
+  "deleteConfirm": { "message": "Delete for good?" },
+
+  "mirrorNote": {
+    "message": "Your own preview in the call is mirrored. Everyone else sees the meme the right way round."
+  },
+  "privacyNote": { "message": "Images never leave this device." }
+}

@@ -1,0 +1,89 @@
+{
+  "extensionName": { "message": "MemeCam" },
+  "extensionDescription": {
+    "message": "Troque sua câmera por um meme durante a chamada, com uma tecla."
+  },
+  "commandRestore": { "message": "Voltar para a câmera" },
+  "commandSlot1": { "message": "Mostrar o meme do atalho 1" },
+  "commandSlot2": { "message": "Mostrar o meme do atalho 2" },
+  "commandSlot3": { "message": "Mostrar o meme do atalho 3" },
+  "commandSlot4": { "message": "Mostrar o meme do atalho 4" },
+  "commandSlot5": { "message": "Mostrar o meme do atalho 5" },
+  "commandSlot6": { "message": "Mostrar o meme do atalho 6" },
+  "commandSlot7": { "message": "Mostrar o meme do atalho 7" },
+  "commandSlot8": { "message": "Mostrar o meme do atalho 8" },
+  "commandSlot9": { "message": "Mostrar o meme do atalho 9" },
+
+  "enableToggle": { "message": "MemeCam ligado" },
+  "statusDisabled": { "message": "MemeCam desligado" },
+  "statusDisabledHint": { "message": "Sua câmera vai direto para a chamada." },
+  "statusNoCall": { "message": "Nenhuma chamada aberta" },
+  "statusNoCallHint": { "message": "Abra o Google Meet para começar." },
+  "statusReload": { "message": "Recarregue a aba da chamada" },
+  "statusReloadHint": { "message": "Ela foi aberta antes de o MemeCam estar pronto." },
+  "statusUnsupported": { "message": "Não disponível aqui" },
+  "statusUnsupportedHint": {
+    "message": "Este navegador não permite substituir o vídeo da chamada."
+  },
+  "statusCameraOff": { "message": "Câmera desligada" },
+  "statusCameraOffHint": {
+    "message": "Ligue a câmera na chamada. Se ela já estiver ligada, desligue e ligue de novo."
+  },
+  "statusCamera": { "message": "Transmitindo sua câmera" },
+  "statusCameraHint": { "message": "Escolha um meme ou use o atalho dele." },
+  "statusMeme": {
+    "message": "Transmitindo $NAME$",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "statusMemeHint": { "message": "Todos na chamada veem o meme no lugar da sua câmera." },
+  "restoreButton": { "message": "Voltar para a câmera" },
+
+  "autoRestoreLabel": { "message": "Voltar para a câmera após" },
+  "autoRestoreSeconds": {
+    "message": "$SECONDS$ s",
+    "placeholders": { "seconds": { "content": "$1" } }
+  },
+  "autoRestoreManual": { "message": "Manual" },
+
+  "libraryTitle": { "message": "Biblioteca de memes" },
+  "emptyLibrary": { "message": "Nenhum meme ainda" },
+  "emptyLibraryHint": { "message": "Adicione uma imagem para reagir com ela na próxima chamada." },
+  "showMeme": {
+    "message": "Mostrar $NAME$",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "onAir": { "message": "No ar" },
+  "uploadButton": { "message": "Adicionar imagens" },
+  "manageButton": { "message": "Gerenciar biblioteca" },
+  "shortcutsButton": { "message": "Trocar teclas" },
+  "dropHint": { "message": "Solte imagens aqui, ou" },
+  "chooseFiles": { "message": "escolha arquivos" },
+  "importFailed": {
+    "message": "Não foi possível ler $NAME$ como imagem.",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "defaultMemeName": { "message": "Meme" },
+
+  "nameLabel": { "message": "Nome" },
+  "slotLabel": { "message": "Atalho" },
+  "slotNone": { "message": "Sem atalho" },
+  "slotOption": {
+    "message": "Atalho $SLOT$ · $KEY$",
+    "placeholders": { "slot": { "content": "$1" }, "key": { "content": "$2" } }
+  },
+  "slotOptionNoKey": {
+    "message": "Atalho $SLOT$ · sem tecla",
+    "placeholders": { "slot": { "content": "$1" } }
+  },
+  "slotChip": {
+    "message": "Atalho $SLOT$",
+    "placeholders": { "slot": { "content": "$1" } }
+  },
+  "deleteButton": { "message": "Excluir" },
+  "deleteConfirm": { "message": "Excluir de vez?" },
+
+  "mirrorNote": {
+    "message": "Sua própria prévia na chamada aparece espelhada. Os outros participantes veem o meme do lado certo."
+  },
+  "privacyNote": { "message": "As imagens nunca saem deste dispositivo." }
+}

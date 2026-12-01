@@ -1,0 +1,69 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extensionName__",
+  "description": "__MSG_extensionDescription__",
+  "version": "0.1.0",
+  "default_locale": "pt_BR",
+  "minimum_chrome_version": "111",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "__MSG_extensionName__",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "options_ui": {
+    "page": "library.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "permissions": ["storage"],
+  "host_permissions": ["https://meet.google.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://meet.google.com/*"],
+      "js": ["page.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://meet.google.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "commands": {
+    "restore-camera": {
+      "suggested_key": { "default": "Alt+Shift+0" },
+      "description": "__MSG_commandRestore__"
+    },
+    "meme-slot-1": {
+      "suggested_key": { "default": "Alt+Shift+1" },
+      "description": "__MSG_commandSlot1__"
+    },
+    "meme-slot-2": {
+      "suggested_key": { "default": "Alt+Shift+2" },
+      "description": "__MSG_commandSlot2__"
+    },
+    "meme-slot-3": {
+      "suggested_key": { "default": "Alt+Shift+3" },
+      "description": "__MSG_commandSlot3__"
+    },
+    "meme-slot-4": { "description": "__MSG_commandSlot4__" },
+    "meme-slot-5": { "description": "__MSG_commandSlot5__" },
+    "meme-slot-6": { "description": "__MSG_commandSlot6__" },
+    "meme-slot-7": { "description": "__MSG_commandSlot7__" },
+    "meme-slot-8": { "description": "__MSG_commandSlot8__" },
+    "meme-slot-9": { "description": "__MSG_commandSlot9__" }
+  }
+}
