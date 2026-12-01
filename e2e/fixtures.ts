@@ -38,40 +38,50 @@ export interface Fixtures {
   readonly callPage: Page;
 }
 
+/** Starts a browser on the given profile with the built extension and the harness in place. */
+export async function launchWithExtension(profile: string): Promise<BrowserContext> {
+  const context = await chromium.launchPersistentContext(profile, {
+    // The full browser in its new headless mode; the default headless shell cannot load extensions.
+    channel: 'chromium',
+    args: [
+      `--disable-extensions-except=${extensionPath}`,
+      `--load-extension=${extensionPath}`,
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+      // Lets the harness's synthetic microphone produce sound without a click.
+      '--autoplay-policy=no-user-gesture-required',
+    ],
+  });
+  await context.addInitScript({ path: join(root, 'e2e/harness/underlay.js') });
+  const harness = await readFile(join(root, 'e2e/harness/call.html'), 'utf8');
+  await context.route('https://meet.google.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html; charset=utf-8',
+      headers: { 'content-security-policy': CONTENT_SECURITY_POLICY },
+      body: harness,
+    }),
+  );
+  return context;
+}
+
+export async function serviceWorkerOf(context: BrowserContext): Promise<Worker> {
+  const [running] = context.serviceWorkers();
+  return running ?? (await context.waitForEvent('serviceworker'));
+}
+
 export const test = base.extend<Fixtures>({
   // eslint-disable-next-line no-empty-pattern -- Playwright requires destructuring here
   context: async ({}, use) => {
     const profile = await mkdtemp(join(tmpdir(), 'memecam-e2e-'));
-    const context = await chromium.launchPersistentContext(profile, {
-      // The full browser in its new headless mode; the default headless shell cannot load extensions.
-      channel: 'chromium',
-      args: [
-        `--disable-extensions-except=${extensionPath}`,
-        `--load-extension=${extensionPath}`,
-        '--use-fake-device-for-media-stream',
-        '--use-fake-ui-for-media-stream',
-        // Lets the harness's synthetic microphone produce sound without a click.
-        '--autoplay-policy=no-user-gesture-required',
-      ],
-    });
-    await context.addInitScript({ path: join(root, 'e2e/harness/underlay.js') });
-    const harness = await readFile(join(root, 'e2e/harness/call.html'), 'utf8');
-    await context.route('https://meet.google.com/**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'text/html; charset=utf-8',
-        headers: { 'content-security-policy': CONTENT_SECURITY_POLICY },
-        body: harness,
-      }),
-    );
+    const context = await launchWithExtension(profile);
     await use(context);
     await context.close();
     await rm(profile, { recursive: true, force: true });
   },
 
   serviceWorker: async ({ context }, use) => {
-    const [running] = context.serviceWorkers();
-    await use(running ?? (await context.waitForEvent('serviceworker')));
+    await use(await serviceWorkerOf(context));
   },
 
   extensionId: async ({ serviceWorker }, use) => {

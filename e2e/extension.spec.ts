@@ -1,0 +1,245 @@
+/**
+ * The whole extension, driven the way a person would: add an image on the
+ * library page, fire it from the popup, watch the far end of the call.
+ *
+ * Interface text is looked up through the extension's own i18n, so these
+ * tests pass in whatever language the browser runs in.
+ */
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { BrowserContext, Page, Worker } from '@playwright/test';
+import { CALL_URL, expect, launchWithExtension, serviceWorkerOf, test } from './fixtures';
+
+type Colour = 'no-video' | 'magenta' | 'blue' | 'camera';
+
+function classify(rgb: readonly number[] | null): Colour {
+  if (rgb === null) return 'no-video';
+  const [r = 0, g = 0, b = 0] = rgb;
+  if (r > 170 && g < 100 && b > 170) return 'magenta';
+  if (r < 90 && g < 100 && b > 170) return 'blue';
+  return 'camera';
+}
+
+/** What the far end of the call is showing at the centre of the picture. */
+async function farEnd(call: Page): Promise<Colour> {
+  return classify(await call.evaluate(() => window.harness.pixel('remote', 0.5, 0.5)));
+}
+
+function message(worker: Worker, key: string, ...values: string[]): Promise<string> {
+  return worker.evaluate(([k, v]) => chrome.i18n.getMessage(k, v), [key, values] as const);
+}
+
+async function png(page: Page, colour: string, width: number, height: number): Promise<Buffer> {
+  const dataUrl = await page.evaluate(
+    ([fill, w, h]) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const context = canvas.getContext('2d');
+      if (context === null) throw new Error('no canvas');
+      context.fillStyle = fill;
+      context.fillRect(0, 0, w, h);
+      return canvas.toDataURL('image/png');
+    },
+    [colour, width, height] as const,
+  );
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
+async function openLibrary(context: BrowserContext, extensionId: string): Promise<Page> {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/library.html`);
+  return page;
+}
+
+/** Adds a solid-colour image to the library through the file picker. */
+async function addImage(library: Page, fileName: string, colour: string): Promise<void> {
+  await library.getByTestId('file-input').setInputFiles({
+    name: fileName,
+    mimeType: 'image/png',
+    buffer: await png(library, colour, 640, 480),
+  });
+}
+
+async function startCall(context: BrowserContext): Promise<Page> {
+  const call = await context.newPage();
+  await call.goto(CALL_URL);
+  await call.evaluate(() => window.harness.start());
+  await expect.poll(() => farEnd(call)).toBe('camera');
+  return call;
+}
+
+async function openPopup(context: BrowserContext, extensionId: string): Promise<Page> {
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 372, height: 560 });
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  return popup;
+}
+
+test('a meme added to the library is shown from the popup and taken down again', async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const library = await openLibrary(context, extensionId);
+  await addImage(library, 'pink_square.png', '#ff00ff');
+  const tileName = await message(serviceWorker, 'showMeme', 'pink square');
+  await expect(library.getByRole('button', { name: tileName })).toBeVisible();
+
+  const call = await startCall(context);
+  const popup = await openPopup(context, extensionId);
+  const status = popup.getByTestId('status');
+  await expect(status).toContainText(await message(serviceWorker, 'statusCamera'));
+
+  await popup.getByRole('button', { name: tileName }).click();
+  await expect.poll(() => farEnd(call)).toBe('magenta');
+  await expect(status).toContainText(await message(serviceWorker, 'statusMeme', 'pink square'));
+  await expect(popup.getByRole('button', { name: tileName })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await popup.getByRole('button', { name: await message(serviceWorker, 'restoreButton') }).click();
+  await expect.poll(() => farEnd(call)).toBe('camera');
+  await expect(status).toContainText(await message(serviceWorker, 'statusCamera'));
+});
+
+test('the camera comes back by itself after the chosen duration', async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const library = await openLibrary(context, extensionId);
+  await addImage(library, 'pink.png', '#ff00ff');
+  const call = await startCall(context);
+  const popup = await openPopup(context, extensionId);
+  await expect(popup.getByTestId('status')).toContainText(
+    await message(serviceWorker, 'statusCamera'),
+  );
+
+  await popup.getByText(await message(serviceWorker, 'autoRestoreSeconds', '3')).click();
+  await popup
+    .getByRole('button', { name: await message(serviceWorker, 'showMeme', 'pink') })
+    .click();
+  await expect.poll(() => farEnd(call)).toBe('magenta');
+
+  // No click on "back to camera": the three seconds do it.
+  await expect.poll(() => farEnd(call), { timeout: 6000 }).toBe('camera');
+  await expect(popup.getByTestId('status')).toContainText(
+    await message(serviceWorker, 'statusCamera'),
+  );
+});
+
+test('keyboard commands show the meme of a slot and restore the camera', async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const library = await openLibrary(context, extensionId);
+  await addImage(library, 'first.png', '#ff00ff');
+  await addImage(library, 'second.png', '#0000ff');
+  await expect(
+    library.getByRole('button', { name: await message(serviceWorker, 'showMeme', 'second') }),
+  ).toBeVisible();
+  const call = await startCall(context);
+
+  // Chrome offers no way to synthesise the key press itself; this fires the
+  // event the browser raises when the key bound to the command is pressed.
+  const press = (command: string): Promise<void> =>
+    serviceWorker.evaluate((name) => {
+      const event = chrome.commands.onCommand as unknown as { dispatch(name: string): void };
+      event.dispatch(name);
+    }, command);
+
+  await press('meme-slot-2');
+  await expect.poll(() => farEnd(call)).toBe('blue');
+
+  await press('meme-slot-1');
+  await expect.poll(() => farEnd(call)).toBe('magenta');
+
+  await press('restore-camera');
+  await expect.poll(() => farEnd(call)).toBe('camera');
+});
+
+test('renaming, moving and deleting a meme on the library page', async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const library = await openLibrary(context, extensionId);
+  await addImage(library, 'draft.png', '#ff00ff');
+  const call = await startCall(context);
+
+  const name = library.getByRole('textbox', { name: await message(serviceWorker, 'nameLabel') });
+  await name.fill('This is fine');
+  await name.press('Enter');
+  const renamed = library.getByRole('button', {
+    name: await message(serviceWorker, 'showMeme', 'This is fine'),
+  });
+  await expect(renamed).toBeVisible();
+
+  await library
+    .getByRole('combobox', { name: await message(serviceWorker, 'slotLabel') })
+    .selectOption('7');
+  await serviceWorker.evaluate(() => {
+    const event = chrome.commands.onCommand as unknown as { dispatch(name: string): void };
+    event.dispatch('meme-slot-7');
+  });
+  await expect.poll(() => farEnd(call)).toBe('magenta');
+
+  // Deleting the meme that is on air also takes it off the call.
+  await library.getByRole('button', { name: await message(serviceWorker, 'deleteButton') }).click();
+  await library
+    .getByRole('button', { name: await message(serviceWorker, 'deleteConfirm') })
+    .click();
+  await expect(renamed).toHaveCount(0);
+  await expect.poll(() => farEnd(call)).toBe('camera');
+  await expect(library.getByText(await message(serviceWorker, 'emptyLibrary'))).toBeVisible();
+});
+
+test('a file that is not an image is reported and nothing is added', async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const library = await openLibrary(context, extensionId);
+
+  await library.getByTestId('file-input').setInputFiles({
+    name: 'notes.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('this is not a picture'),
+  });
+
+  await expect(library.getByRole('alert')).toContainText(
+    await message(serviceWorker, 'importFailed', 'notes.png'),
+  );
+  await expect(library.getByText(await message(serviceWorker, 'emptyLibrary'))).toBeVisible();
+});
+
+test('the library survives a browser restart', async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'memecam-e2e-restart-'));
+
+  const first = await launchWithExtension(profile);
+  const firstWorker = await serviceWorkerOf(first);
+  const extensionId = new URL(firstWorker.url()).host;
+  const library = await openLibrary(first, extensionId);
+  await addImage(library, 'keeper.png', '#ff00ff');
+  await expect(
+    library.getByRole('button', { name: await message(firstWorker, 'showMeme', 'keeper') }),
+  ).toBeVisible();
+  await first.close();
+
+  const second = await launchWithExtension(profile);
+  const secondWorker = await serviceWorkerOf(second);
+  const call = await startCall(second);
+  const popup = await openPopup(second, new URL(secondWorker.url()).host);
+  await popup
+    .getByRole('button', { name: await message(secondWorker, 'showMeme', 'keeper') })
+    .click();
+
+  await expect.poll(() => farEnd(call)).toBe('magenta');
+
+  await second.close();
+  await rm(profile, { recursive: true, force: true });
+});
