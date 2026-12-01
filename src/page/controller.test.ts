@@ -15,7 +15,12 @@ interface Setup {
 }
 
 function setup(
-  options: { supported?: boolean; ready?: Record<string, Promise<boolean>> } = {},
+  options: {
+    supported?: boolean;
+    ready?: Record<string, Promise<boolean>>;
+    /** Camera tracks live at the start; one by default, as during a call. */
+    liveTracks?: number;
+  } = {},
 ): Setup {
   const ready = options.ready ?? { a: Promise.resolve(true), b: Promise.resolve(true) };
   let clock = 1000;
@@ -33,6 +38,7 @@ function setup(
     report: (status) => reports.push(status),
     now: () => clock,
   });
+  for (let track = 0; track < (options.liveTracks ?? 1); track += 1) controller.trackStarted();
   return {
     controller,
     reports,
@@ -86,6 +92,16 @@ describe('show', () => {
     controller.configure(true);
 
     await controller.show('a', null);
+
+    expect(controller.status().showing).toBeNull();
+  });
+
+  it('is ignored while no camera is live, so a meme cannot be armed for later', async () => {
+    const { controller } = setup({ liveTracks: 0 });
+    controller.configure(true);
+
+    await controller.show('a', null);
+    controller.trackStarted();
 
     expect(controller.status().showing).toBeNull();
   });
@@ -269,7 +285,7 @@ describe('shouldIntercept', () => {
 
 describe('track accounting', () => {
   it('counts the camera tracks routed through MemeCam', () => {
-    const { controller } = setup();
+    const { controller } = setup({ liveTracks: 0 });
 
     controller.trackStarted();
     controller.trackStarted();
@@ -279,10 +295,30 @@ describe('track accounting', () => {
   });
 
   it('reports every change to the extension', () => {
-    const { controller, reports } = setup();
+    const { controller, reports } = setup({ liveTracks: 0 });
 
     controller.trackStarted();
 
     expect(reports.at(-1)).toMatchObject({ liveTracks: 1 });
+  });
+
+  it('takes the meme off when the last camera track ends', async () => {
+    const { controller } = setup();
+    controller.configure(true);
+    await controller.show('a', null);
+
+    controller.trackEnded();
+
+    expect(controller.status()).toMatchObject({ liveTracks: 0, showing: null });
+  });
+
+  it('keeps the meme while another camera track is still live', async () => {
+    const { controller } = setup({ liveTracks: 2 });
+    controller.configure(true);
+    await controller.show('a', null);
+
+    controller.trackEnded();
+
+    expect(controller.status().showing).toBe('a');
   });
 });

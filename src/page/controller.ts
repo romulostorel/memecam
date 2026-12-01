@@ -19,8 +19,11 @@ export interface ControllerDeps {
 
 /**
  * The one place that knows what every outgoing camera track should be showing.
- * Tracks come and go (camera toggled, device switched); the playback state
- * outlives them, so a meme stays up across a camera switch.
+ *
+ * A meme can only be on air while a camera track is live: a request with the
+ * camera off is ignored, and the state returns to "camera" when the last
+ * track ends. Otherwise a shortcut pressed with the camera off would arm a
+ * meme that appears, to everyone, the moment the camera is turned on.
  */
 export interface Controller {
   configure(enabled: boolean): void;
@@ -98,7 +101,7 @@ export function createController(deps: ControllerDeps): Controller {
     },
 
     async show(id, durationMs) {
-      if (!supported || !enabled) return;
+      if (!supported || !enabled || liveTracks === 0) return;
       const requestedAt = now();
       generation += 1;
       const mine = generation;
@@ -106,14 +109,15 @@ export function createController(deps: ControllerDeps): Controller {
         console.warn('[MemeCam] image is not loaded, ignoring show', id);
         return;
       }
-      if (mine !== generation || !enabled) return;
+      if (mine !== generation || !enabled || liveTracks === 0) return;
       switchRequestedAt = requestedAt;
       transition({ type: 'show', memeId: id, now: now(), durationMs });
       clearTimeout(deadlineTimer);
       if (durationMs !== null) {
         // Frames enforce the deadline to the frame (see `replace`). This timer
-        // only matters when no frames flow, e.g. the camera was turned off
-        // while a meme was up, so the reported status still returns to camera.
+        // only matters when no frames flow, e.g. the camera is muted by the
+        // hardware while a meme is up, so the reported status still returns
+        // to camera.
         deadlineTimer = setTimeout(() => {
           transition({ type: 'tick', now: now() });
         }, durationMs + 20);
@@ -149,6 +153,7 @@ export function createController(deps: ControllerDeps): Controller {
 
     trackEnded() {
       liveTracks = Math.max(0, liveTracks - 1);
+      if (liveTracks === 0) restore();
       report(status());
     },
 
