@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { commandToTabCommand } from './commands';
+import { SLOTS } from '../domain/library';
+import { commandToTabCommand, slotCommand } from './commands';
 
 describe('commandToTabCommand', () => {
   it('maps the restore command', () => {
@@ -19,4 +20,10 @@ describe('commandToTabCommand', () => {
       expect(commandToTabCommand(name)).toBeNull();
     },
   );
+});
+
+describe('slotCommand', () => {
+  it.each(SLOTS)('names a command that maps back to slot %i', (slot) => {
+    expect(commandToTabCommand(slotCommand(slot))).toEqual({ type: 'memecam/show-slot', slot });
+  });
 });

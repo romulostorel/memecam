@@ -35,7 +35,9 @@
     "message": "Transmitindo $NAME$",
     "placeholders": { "name": { "content": "$1" } }
   },
-  "statusMemeHint": { "message": "Todos na chamada veem o meme no lugar da sua câmera." },
+  "statusMemeHint": {
+    "message": "Os outros veem o meme do lado certo. Sua própria prévia aparece espelhada."
+  },
   "restoreButton": { "message": "Voltar para a câmera" },
 
   "autoRestoreLabel": { "message": "Voltar para a câmera após" },

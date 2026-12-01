@@ -33,7 +33,9 @@
     "message": "Showing $NAME$",
     "placeholders": { "name": { "content": "$1" } }
   },
-  "statusMemeHint": { "message": "Everyone in the call sees it instead of your camera." },
+  "statusMemeHint": {
+    "message": "Others see it the right way round. Your own preview is mirrored."
+  },
   "restoreButton": { "message": "Back to camera" },
 
   "autoRestoreLabel": { "message": "Back to camera after" },

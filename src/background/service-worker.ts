@@ -7,7 +7,7 @@
 import { sendToCallTabs } from '../app/call-tabs';
 import { parseMediaRequest, type MediaReply } from '../protocol/runtime';
 import { getMedia } from '../storage/media-store';
-import { commandToTabCommand } from './commands';
+import { commandToTabCommand } from '../protocol/commands';
 
 function toDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
