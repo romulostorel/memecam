@@ -1,0 +1,288 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PageStatus } from '../protocol/bridge';
+import { createController, type Controller } from './controller';
+import type { MemeFrames } from './meme-frames';
+
+const cameraFrame = {} as VideoFrame;
+const memeFrame = {} as VideoFrame;
+
+interface Setup {
+  readonly controller: Controller;
+  readonly reports: PageStatus[];
+  readonly frames: MemeFrames;
+  /** Moves the injected clock, without firing timers. */
+  readonly advance: (ms: number) => void;
+}
+
+function setup(
+  options: { supported?: boolean; ready?: Record<string, Promise<boolean>> } = {},
+): Setup {
+  const ready = options.ready ?? { a: Promise.resolve(true), b: Promise.resolve(true) };
+  let clock = 1000;
+  const reports: PageStatus[] = [];
+  const frames: MemeFrames = {
+    load: vi.fn(),
+    evict: vi.fn(),
+    whenReady: (id) => ready[id] ?? Promise.resolve(false),
+    frame: vi.fn(() => memeFrame),
+    releaseStill: vi.fn(),
+  };
+  const controller = createController({
+    supported: options.supported ?? true,
+    frames,
+    report: (status) => reports.push(status),
+    now: () => clock,
+  });
+  return {
+    controller,
+    reports,
+    frames,
+    advance: (ms) => {
+      clock += ms;
+    },
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('show', () => {
+  it('puts the meme on screen once its image is ready', async () => {
+    const { controller } = setup();
+    controller.configure(true);
+
+    await controller.show('a', null);
+
+    expect(controller.status().showing).toBe('a');
+  });
+
+  it('is ignored while MemeCam is switched off', async () => {
+    const { controller } = setup();
+    controller.configure(false);
+
+    await controller.show('a', null);
+
+    expect(controller.status().showing).toBeNull();
+  });
+
+  it('is ignored for an image that was never loaded', async () => {
+    const { controller } = setup();
+    controller.configure(true);
+
+    await controller.show('missing', null);
+
+    expect(controller.status().showing).toBeNull();
+  });
+
+  it('is ignored when the browser cannot replace video', async () => {
+    const { controller } = setup({ supported: false });
+    controller.configure(true);
+
+    await controller.show('a', null);
+
+    expect(controller.status().showing).toBeNull();
+  });
+
+  it('is dropped when the camera is restored before its image finished decoding', async () => {
+    let finishDecoding: (ok: boolean) => void = () => undefined;
+    const slow = new Promise<boolean>((resolve) => {
+      finishDecoding = resolve;
+    });
+    const { controller } = setup({ ready: { slow } });
+    controller.configure(true);
+    const pending = controller.show('slow', null);
+
+    controller.restore();
+    finishDecoding(true);
+    await pending;
+
+    expect(controller.status().showing).toBeNull();
+  });
+
+  it('replaces a meme already on screen', async () => {
+    const { controller } = setup();
+    controller.configure(true);
+    await controller.show('a', null);
+
+    await controller.show('b', null);
+
+    expect(controller.status().showing).toBe('b');
+  });
+});
+
+describe('replace', () => {
+  it('lets the camera through while no meme is on screen', () => {
+    const { controller } = setup();
+    controller.configure(true);
+
+    expect(controller.replace(cameraFrame)).toBeNull();
+  });
+
+  it('answers with the meme frame while a meme is on screen', async () => {
+    const { controller } = setup();
+    controller.configure(true);
+    await controller.show('a', null);
+
+    expect(controller.replace(cameraFrame)).toBe(memeFrame);
+  });
+
+  it('reports how long the switch took, measured from the request', async () => {
+    const { controller, advance } = setup();
+    controller.configure(true);
+    await controller.show('a', null);
+    advance(30);
+
+    controller.replace(cameraFrame);
+
+    expect(controller.status().lastSwitchMs).toBe(30);
+  });
+
+  it('keeps the meme until its deadline', async () => {
+    const { controller, advance } = setup();
+    controller.configure(true);
+    await controller.show('a', 3000);
+    advance(2999);
+
+    expect(controller.replace(cameraFrame)).toBe(memeFrame);
+  });
+
+  it('returns to the camera on the first frame past the deadline', async () => {
+    const { controller, advance } = setup();
+    controller.configure(true);
+    await controller.show('a', 3000);
+    advance(3000);
+
+    expect(controller.replace(cameraFrame)).toBeNull();
+  });
+
+  it('lets the camera through if the image on screen is no longer decoded', async () => {
+    const { controller, frames } = setup();
+    controller.configure(true);
+    await controller.show('a', null);
+    vi.mocked(frames.frame).mockReturnValue(null);
+
+    expect(controller.replace(cameraFrame)).toBeNull();
+  });
+});
+
+describe('automatic restore without frames', () => {
+  it('still reports the camera once the duration has passed', async () => {
+    const { controller, advance } = setup();
+    controller.configure(true);
+    await controller.show('a', 3000);
+
+    advance(3020);
+    vi.advanceTimersByTime(3020);
+
+    expect(controller.status().showing).toBeNull();
+  });
+});
+
+describe('restore', () => {
+  it('returns to the camera and frees the frame kept for the meme', async () => {
+    const { controller, frames } = setup();
+    controller.configure(true);
+    await controller.show('a', null);
+
+    controller.restore();
+
+    expect(controller.status().showing).toBeNull();
+    expect(frames.releaseStill).toHaveBeenCalledOnce();
+  });
+});
+
+describe('configure', () => {
+  it('takes the meme off screen when MemeCam is switched off', async () => {
+    const { controller } = setup();
+    controller.configure(true);
+    await controller.show('a', null);
+
+    controller.configure(false);
+
+    expect(controller.status()).toMatchObject({ enabled: false, showing: null });
+  });
+});
+
+describe('evict', () => {
+  it('takes the meme off screen when its image is removed', async () => {
+    const { controller, frames } = setup();
+    controller.configure(true);
+    await controller.show('a', null);
+
+    controller.evict(['a']);
+
+    expect(controller.status().showing).toBeNull();
+    expect(frames.evict).toHaveBeenCalledWith(['a']);
+  });
+
+  it('leaves the meme on screen when another image is removed', async () => {
+    const { controller } = setup();
+    controller.configure(true);
+    await controller.show('a', null);
+
+    controller.evict(['b']);
+
+    expect(controller.status().showing).toBe('a');
+  });
+});
+
+describe('shouldIntercept', () => {
+  it('follows the configuration once it is known', async () => {
+    const { controller } = setup();
+    controller.configure(true);
+
+    await expect(controller.shouldIntercept()).resolves.toBe(true);
+  });
+
+  it('waits for a configuration that arrives late', async () => {
+    const { controller } = setup();
+    const decision = controller.shouldIntercept();
+
+    controller.configure(true);
+
+    await expect(decision).resolves.toBe(true);
+  });
+
+  it('leaves the camera alone when no configuration ever arrives', async () => {
+    const { controller } = setup();
+    const decision = controller.shouldIntercept();
+
+    await vi.advanceTimersByTimeAsync(1000);
+
+    await expect(decision).resolves.toBe(false);
+  });
+
+  it('leaves the camera alone when the browser cannot replace video', async () => {
+    const { controller } = setup({ supported: false });
+    controller.configure(true);
+
+    await expect(controller.shouldIntercept()).resolves.toBe(false);
+  });
+});
+
+describe('track accounting', () => {
+  it('counts the camera tracks routed through MemeCam', () => {
+    const { controller } = setup();
+
+    controller.trackStarted();
+    controller.trackStarted();
+    controller.trackEnded();
+
+    expect(controller.status().liveTracks).toBe(1);
+  });
+
+  it('reports every change to the extension', () => {
+    const { controller, reports } = setup();
+
+    controller.trackStarted();
+
+    expect(reports.at(-1)).toMatchObject({ liveTracks: 1 });
+  });
+});
