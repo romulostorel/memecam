@@ -1,0 +1,135 @@
+<!doctype html>
+<!--
+  A stand-in for a call page. The end-to-end tests serve it at a
+  https://meet.google.com/ URL (see fixtures.ts), so the extension injects into
+  it exactly as it would into Google Meet.
+
+  It asks for camera and microphone like a call app, sends them through a
+  loopback RTCPeerConnection pair, and plays what the far end received, so a
+  test can look at the pixels another participant would see.
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>MemeCam call harness</title>
+  </head>
+  <body>
+    <video id="local" autoplay playsinline muted></video>
+    <video id="remote" autoplay playsinline muted></video>
+    <script nonce="e2e">
+      'use strict';
+      (() => {
+        const statuses = [];
+        window.addEventListener('message', (event) => {
+          const data = event.data;
+          if (data?.channel === 'memecam:to-extension' && data.message?.type === 'status') {
+            statuses.push({ ...data.message.status, at: performance.now() });
+          }
+        });
+
+        const call = {
+          stream: null,
+          videoTrack: null,
+          audioTrack: null,
+          sender: null,
+          local: null,
+          remote: null,
+          renegotiations: 0,
+        };
+
+        const video = (id) => document.getElementById(id);
+
+        async function start({
+          audio = true,
+          video: videoConstraints = { width: 640, height: 480 },
+        } = {}) {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: videoConstraints,
+            audio,
+          });
+          call.stream = stream;
+          call.videoTrack = stream.getVideoTracks()[0] ?? null;
+          call.audioTrack = stream.getAudioTracks()[0] ?? null;
+          video('local').srcObject = stream;
+
+          const local = new RTCPeerConnection();
+          const remote = new RTCPeerConnection();
+          call.local = local;
+          call.remote = remote;
+          local.onicecandidate = (event) =>
+            event.candidate && remote.addIceCandidate(event.candidate);
+          remote.onicecandidate = (event) =>
+            event.candidate && local.addIceCandidate(event.candidate);
+          const received = new MediaStream();
+          remote.ontrack = (event) => {
+            received.addTrack(event.track);
+            video('remote').srcObject = received;
+          };
+          for (const track of stream.getTracks()) {
+            const sender = local.addTrack(track, stream);
+            if (track.kind === 'video') call.sender = sender;
+          }
+          await local.setLocalDescription(await local.createOffer());
+          await remote.setRemoteDescription(local.localDescription);
+          await remote.setLocalDescription(await remote.createAnswer());
+          await local.setRemoteDescription(remote.localDescription);
+          // Anything after this point would be a renegotiation caused by a track change.
+          local.addEventListener('negotiationneeded', () => (call.renegotiations += 1));
+        }
+
+        /** [r, g, b] of a video at a position given as fractions of its size. */
+        function pixel(id, fx, fy) {
+          const element = video(id);
+          if (element.videoWidth === 0) return null;
+          const canvas = document.createElement('canvas');
+          canvas.width = element.videoWidth;
+          canvas.height = element.videoHeight;
+          const context = canvas.getContext('2d');
+          context.drawImage(element, 0, 0);
+          const x = Math.min(canvas.width - 1, Math.floor(canvas.width * fx));
+          const y = Math.min(canvas.height - 1, Math.floor(canvas.height * fy));
+          return Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
+        }
+
+        /**
+         * Packets counted at the far end; energy measured at the microphone,
+         * because the far end only computes it for audio that is played aloud.
+         */
+        async function audioFlow() {
+          const flow = { packets: 0, energy: 0 };
+          for (const report of (await call.remote.getStats()).values()) {
+            if (report.type === 'inbound-rtp' && report.kind === 'audio') {
+              flow.packets = report.packetsReceived;
+            }
+          }
+          for (const report of (await call.local.getStats()).values()) {
+            if (report.type === 'media-source' && report.kind === 'audio') {
+              flow.energy = report.totalAudioEnergy ?? 0;
+            }
+          }
+          return flow;
+        }
+
+        async function image(color, width, height) {
+          const canvas = new OffscreenCanvas(width, height);
+          const context = canvas.getContext('2d');
+          context.fillStyle = color;
+          context.fillRect(0, 0, width, height);
+          return (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer();
+        }
+
+        /** Speaks the content script's side of the bridge, to drive the page script directly. */
+        function send(message, transfer = []) {
+          window.postMessage({ channel: 'memecam:to-page', message }, location.origin, transfer);
+        }
+
+        async function load(id, color, width, height) {
+          const bytes = await image(color, width, height);
+          send({ type: 'load', id, bytes, mimeType: 'image/png' }, [bytes]);
+        }
+
+        window.harness = { call, statuses, start, pixel, audioFlow, send, load };
+      })();
+    </script>
+  </body>
+</html>
