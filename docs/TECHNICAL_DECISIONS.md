@@ -78,7 +78,8 @@ Meet call yet; see [Open risks](#open-risks).
     frame interval.
   - `MediaStreamTrackProcessor`/`Generator` on `Window` are Chrome-specific and
     non-standard. The extension detects them and leaves the camera untouched
-    when they are missing. Only `src/page/virtual-track.ts` depends on them.
+    when they are missing. Only `src/page/virtual-track.ts` uses them (and the
+    support check in `src/page/main.ts`).
   - The transform runs on the page's main thread; a long task in the page
     delays frames (camera frames too, by the same amount).
   - The output is clocked by the camera: if the camera delivers no frames,
@@ -120,7 +121,7 @@ Meet call yet; see [Open risks](#open-risks).
   advanced by a `tick` for each camera frame while a meme is up. The restore
   deadline is therefore enforced to the frame, with no timer in the frame path.
   One coarse `setTimeout` exists only so the reported status returns to
-  "camera" when no frames are flowing (camera turned off mid-meme).
+  "camera" when no frames are flowing (camera muted by its hardware mid-meme).
 - **Consequences:** **Measured:** a 1500 ms meme stays up 1400–1700 ms at
   20 fps. If the camera stalls, the meme cannot be transmitted; a watchdog
   clock is in the backlog. Background-tab behaviour follows from the design but
@@ -267,6 +268,21 @@ Meet call yet; see [Open risks](#open-risks).
   unit test. `default_locale` is `pt_BR`, following the house rule; a browser
   in any other language than English therefore falls back to Portuguese.
   Changing the fallback is a one-line edit in the manifest.
+
+## TD-014 — A meme needs a live camera
+
+- **Status:** Accepted · **Date:** 2026-12-01
+- **Context:** Keyboard commands work whether or not the camera is on. With
+  the first implementation, a shortcut pressed while the camera was off left
+  the meme pending, and it then appeared to everyone the moment the camera was
+  turned on; with the **Manual** duration it would have stayed there.
+- **Decision:** The page controller ignores a show request when no camera
+  track is routed through MemeCam, and returns to "camera" when the last track
+  ends. The popup disables its tiles in the same situation.
+- **Consequences:** Switching cameras in the call while a meme is up may drop
+  the meme (if the app stops the old track before starting the new one). A
+  meme cannot be shown with the camera off; that would require presenting a
+  camera the app has not asked for, which is out of scope.
 
 ---
 
