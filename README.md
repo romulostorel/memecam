@@ -158,7 +158,8 @@ never touch the network: requests to `meet.google.com` are answered with
 
 Images are stored in the browser's local storage for this extension and are
 sent only into the call you are in, as your video. There is no server, no
-analytics and no network request made by the extension.
+analytics and no network request made by the extension. The full policy is in
+[PRIVACY.md](PRIVACY.md).
 
 ## How it works
 

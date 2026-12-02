@@ -31,6 +31,8 @@ Key docs:
   code map.
 - [`docs/CREDITS.md`](docs/CREDITS.md) — source and licence of every picture
   that ships in the package.
+- [`PRIVACY.md`](PRIVACY.md) — the privacy policy linked from the store
+  listing, in English and Portuguese.
 
 ## Tech Stack
 
@@ -110,6 +112,9 @@ The universal rules (`~/.claude/CLAUDE.md`) and the TypeScript canon
   permission or a host is a scope change: ask first.
 - No network requests, no analytics, no remote code. User media never leaves
   the device except as the user's own video in the call.
+- A change to what is stored, what leaves the device or which permissions are
+  held updates `PRIVACY.md` in the same change — _why:_ the Chrome Web Store
+  requires the published policy to match what the extension does.
 
 ## i18n (project-specific)
 
