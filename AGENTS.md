@@ -114,7 +114,10 @@ The universal rules (`~/.claude/CLAUDE.md`) and the TypeScript canon
 ## i18n (project-specific)
 
 - Strings live in `public/_locales/{pt_BR,en}/messages.json` and are read
-  through `t()` in `src/ui/i18n.ts` (typed keys). `default_locale` is `pt_BR`.
+  through `t()` in `src/ui/i18n.ts` (typed keys). `default_locale` is `en`,
+  not the house default `pt_BR` — _why:_ the release is public, and a browser
+  in neither language falls back to the default one (owner, 2026-12-02,
+  TD-020).
 - End-to-end tests resolve text through the extension's own
   `chrome.i18n.getMessage`, because the test browser takes its language from
   the operating system.
@@ -133,8 +136,6 @@ The universal rules (`~/.claude/CLAUDE.md`) and the TypeScript canon
 
 ## Open questions (defer, don't relitigate)
 
-- Fallback locale `pt_BR` vs `en` for a public release — decide at publishing
-  time (TD-013).
 - In-page key listener for lower latency — parked until service-worker
   start-up latency is measured on a real call (TD-007, risk R5).
 - Fallback pipeline if Chrome drops main-thread `MediaStreamTrackGenerator` —

@@ -262,7 +262,8 @@ Meet call yet; see [Open risks](#open-risks).
 
 ## TD-013 — `chrome.i18n` with `pt_BR` as default locale and `en` second
 
-- **Status:** Accepted · **Date:** 2026-12-01
+- **Status:** Accepted, amended by TD-020 (`en` is now the default locale) ·
+  **Date:** 2026-12-01
 - **Decision:** All interface strings come from
   `public/_locales/{pt_BR,en}/messages.json`, kept key-for-key in sync by a
   unit test. `default_locale` is `pt_BR`, following the house rule; a browser
@@ -483,6 +484,25 @@ Meet call yet; see [Open risks](#open-risks).
   - _The Scream_ relies on PD-Art (a faithful photo of a public-domain
     painting), free in the US and the EU; Brazilian law has no specific rule.
     The other two were released as CC0 by the museum and the photographer.
+
+## TD-020 — English as the default locale for the public release
+
+- **Status:** Accepted · **Date:** 2026-12-02
+- **Context:** TD-013 made `pt_BR` the default locale, following the house
+  rule, and left the choice for a public release open until publishing. In
+  Chrome the default locale is also the fallback: a browser in any language
+  other than the two shipped (Spanish, French…) shows the default one.
+- **Decision:** `default_locale` is `en` (owner, 2026-12-02), because the
+  release is public. Both locales stay complete and in sync, so a browser in
+  Portuguese still shows Portuguese.
+- **Alternatives:** _Keep `pt_BR`._ Right for a release aimed at Brazil only;
+  for a public one it shows Portuguese to everyone whose browser is in a third
+  language.
+- **Consequences:**
+  - One line in the manifest. The unit test that checks the default locale
+    has a messages file still holds.
+  - Names given at install, the examples' included, still follow the browser's
+    language at that moment.
 
 ---
 
