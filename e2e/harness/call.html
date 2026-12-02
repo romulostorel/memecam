@@ -29,7 +29,17 @@
 
         const call = {
           stream: null,
+          // The camera as the page received it from getUserMedia.
           videoTrack: null,
+          // What the page sends: the camera, or the camera with the effect.
+          sentTrack: null,
+          // The stream the page gave its preview element.
+          previewStream: null,
+          // 'sent': previews the very track it sends.
+          // 'clone': previews a clone() of what it sends.
+          // 'separate': previews a second run of its effect, unrelated to what it sends.
+          // 'camera': previews the camera before its own effect.
+          previewOf: 'sent',
           audioTrack: null,
           sender: null,
           local: null,
@@ -39,9 +49,63 @@
 
         const video = (id) => document.getElementById(id);
 
+        /**
+         * What a call app's virtual background does, reduced to its essence:
+         * it takes the camera track, repaints part of every frame and sends
+         * the result instead of the camera. Here the left third turns cyan.
+         */
+        function applyEffect(camera) {
+          const processor = new MediaStreamTrackProcessor({ track: camera });
+          const generator = new MediaStreamTrackGenerator({ kind: 'video' });
+          const canvas = new OffscreenCanvas(1, 1);
+          const context = canvas.getContext('2d');
+          processor.readable
+            .pipeThrough(
+              new TransformStream({
+                transform(frame, controller) {
+                  canvas.width = frame.displayWidth;
+                  canvas.height = frame.displayHeight;
+                  context.drawImage(frame, 0, 0);
+                  context.fillStyle = '#00ffff';
+                  context.fillRect(0, 0, canvas.width / 3, canvas.height);
+                  const painted = new VideoFrame(canvas, { timestamp: frame.timestamp });
+                  frame.close();
+                  controller.enqueue(painted);
+                },
+              }),
+            )
+            .pipeTo(generator.writable)
+            .catch(() => {});
+          return generator;
+        }
+
+        function preview() {
+          const track =
+            call.previewOf === 'camera'
+              ? call.videoTrack
+              : call.previewOf === 'clone'
+                ? call.sentTrack.clone()
+                : call.previewOf === 'separate' && call.sentTrack !== call.videoTrack
+                  ? applyEffect(call.videoTrack)
+                  : call.sentTrack;
+          call.previewStream = new MediaStream([track]);
+          video('local').srcObject = call.previewStream;
+        }
+
+        /** Turns the effect on or off mid-call, the way a call app does: with replaceTrack. */
+        async function setEffect(on) {
+          const previous = call.sentTrack;
+          call.sentTrack = on ? applyEffect(call.videoTrack) : call.videoTrack;
+          preview();
+          await call.sender.replaceTrack(call.sentTrack);
+          if (previous !== call.videoTrack) previous.stop();
+        }
+
         async function start({
           audio = true,
           video: videoConstraints = { width: 640, height: 480 },
+          effect = false,
+          previewOf = 'sent',
         } = {}) {
           const stream = await navigator.mediaDevices.getUserMedia({
             video: videoConstraints,
@@ -50,7 +114,9 @@
           call.stream = stream;
           call.videoTrack = stream.getVideoTracks()[0] ?? null;
           call.audioTrack = stream.getAudioTracks()[0] ?? null;
-          video('local').srcObject = stream;
+          call.sentTrack = effect ? applyEffect(call.videoTrack) : call.videoTrack;
+          call.previewOf = previewOf;
+          preview();
 
           const local = new RTCPeerConnection();
           const remote = new RTCPeerConnection();
@@ -65,10 +131,8 @@
             received.addTrack(event.track);
             video('remote').srcObject = received;
           };
-          for (const track of stream.getTracks()) {
-            const sender = local.addTrack(track, stream);
-            if (track.kind === 'video') call.sender = sender;
-          }
+          call.sender = local.addTrack(call.sentTrack, stream);
+          if (call.audioTrack !== null) local.addTrack(call.audioTrack, stream);
           await local.setLocalDescription(await local.createOffer());
           await remote.setRemoteDescription(local.localDescription);
           await remote.setLocalDescription(await remote.createAnswer());
@@ -128,7 +192,7 @@
           send({ type: 'load', id, bytes, mimeType: 'image/png' }, [bytes]);
         }
 
-        window.harness = { call, statuses, start, pixel, audioFlow, send, load };
+        window.harness = { call, statuses, start, setEffect, pixel, audioFlow, send, load };
       })();
     </script>
   </body>

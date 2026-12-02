@@ -9,7 +9,7 @@
 import type { Page } from '@playwright/test';
 import { CALL_URL, expect, test } from './fixtures';
 
-type Colour = 'no-video' | 'magenta' | 'blue' | 'black' | 'camera';
+type Colour = 'no-video' | 'magenta' | 'blue' | 'cyan' | 'black' | 'camera';
 
 /** Tolerant of video compression; the fake camera is a green test card, none of the other three. */
 function classify(rgb: readonly number[] | null): Colour {
@@ -17,6 +17,7 @@ function classify(rgb: readonly number[] | null): Colour {
   const [r = 0, g = 0, b = 0] = rgb;
   if (r > 170 && g < 100 && b > 170) return 'magenta';
   if (r < 90 && g < 100 && b > 170) return 'blue';
+  if (r < 100 && g > 170 && b > 170) return 'cyan';
   if (r < 60 && g < 60 && b < 60) return 'black';
   return 'camera';
 }
@@ -261,4 +262,165 @@ test('leaves the camera completely alone while MemeCam is switched off', async (
   );
 
   expect(untouched).toBe(true);
+});
+
+/**
+ * A call app with a virtual background sends a processed copy of the camera,
+ * not the camera. The harness effect paints the left third of every frame
+ * cyan; a meme that still shows cyan there went through the effect.
+ */
+test.describe('when the page applies its own effect before sending', () => {
+  const LEFT = [0.1, 0.5] as const;
+  const CENTRE = [0.5, 0.5] as const;
+
+  const show = (page: Page): Promise<void> =>
+    page.evaluate(() => {
+      window.harness.send({ type: 'show', id: 'meme', durationMs: null });
+    });
+
+  const restore = (page: Page): Promise<void> =>
+    page.evaluate(() => {
+      window.harness.send({ type: 'restore' });
+    });
+
+  /** Whether the page, asking its own preview element, still gets the stream it assigned. */
+  const pageSeesItsOwnStream = (page: Page): Promise<boolean> =>
+    page.evaluate(() => {
+      const element = document.querySelector<HTMLVideoElement>('#local');
+      return element?.srcObject === window.harness.call.previewStream;
+    });
+
+  test('the far end and the page’s own preview both get the whole meme', async ({ callPage }) => {
+    await callPage.evaluate(() => window.harness.start({ effect: true }));
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('cyan');
+    await callPage.evaluate(() => window.harness.load('meme', '#ff00ff', 640, 480));
+
+    await show(callPage);
+    await expect.poll(() => colourAt(callPage, 'remote', ...CENTRE)).toBe('magenta');
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('magenta');
+    await expect.poll(() => colourAt(callPage, 'local', ...CENTRE)).toBe('magenta');
+    await expect.poll(() => colourAt(callPage, 'local', ...LEFT)).toBe('magenta');
+    expect(await lastStatus(callPage)).toMatchObject({
+      showing: 'meme',
+      downstream: true,
+      previewSwitched: true,
+    });
+    expect(await pageSeesItsOwnStream(callPage)).toBe(true);
+
+    await restore(callPage);
+    await expect.poll(() => colourAt(callPage, 'remote', ...CENTRE)).toBe('camera');
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('cyan');
+    // The preview is back on the page's own processed track.
+    await expect.poll(() => colourAt(callPage, 'local', ...CENTRE)).toBe('camera');
+    await expect.poll(() => colourAt(callPage, 'local', ...LEFT)).toBe('cyan');
+
+    const seenByPage = await callPage.evaluate(() => {
+      const { call } = window.harness;
+      return {
+        ownTrackOnSender: call.sender.track === call.sentTrack,
+        renegotiations: call.renegotiations,
+      };
+    });
+    expect(seenByPage).toEqual({ ownTrackOnSender: true, renegotiations: 0 });
+    expect(await pageSeesItsOwnStream(callPage)).toBe(true);
+    expect(await lastStatus(callPage)).toMatchObject({ showing: null, previewSwitched: false });
+  });
+
+  test('a preview playing a copy of the sent track shows the whole meme, as on Google Meet', async ({
+    callPage,
+  }) => {
+    // Meet's self-view plays a different track object than the one it sends
+    // (diagnostic line from a real call, 2026-12-01).
+    await callPage.evaluate(() => window.harness.start({ effect: true, previewOf: 'clone' }));
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('cyan');
+    await callPage.evaluate(() => window.harness.load('meme', '#ff00ff', 640, 480));
+
+    await show(callPage);
+
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('magenta');
+    await expect.poll(() => colourAt(callPage, 'local', ...LEFT)).toBe('magenta');
+    expect(await lastStatus(callPage)).toMatchObject({ downstream: true, previewSwitched: true });
+    expect(await pageSeesItsOwnStream(callPage)).toBe(true);
+
+    await restore(callPage);
+    await expect.poll(() => colourAt(callPage, 'local', ...LEFT)).toBe('cyan');
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('cyan');
+  });
+
+  test('a preview MemeCam cannot switch still shows the meme, as the page’s effect draws it', async ({
+    callPage,
+  }) => {
+    const diagnostics: string[] = [];
+    callPage.on('console', (message) => {
+      if (message.text().includes('[MemeCam] self-view diagnostic'))
+        diagnostics.push(message.text());
+    });
+    await callPage.evaluate(() => window.harness.start({ effect: true, previewOf: 'separate' }));
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('cyan');
+    await callPage.evaluate(() => window.harness.load('meme', '#ff00ff', 640, 480));
+
+    await show(callPage);
+
+    // Others get the whole meme, from after the effect.
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('magenta');
+    // The user's own tile shows the meme too, with the effect still painted on it.
+    await expect.poll(() => colourAt(callPage, 'local', ...CENTRE)).toBe('magenta');
+    expect(await colourAt(callPage, 'local', ...LEFT)).toBe('cyan');
+    expect(await lastStatus(callPage)).toMatchObject({ downstream: true, previewSwitched: false });
+    await expect.poll(() => diagnostics.length).toBe(1);
+    expect(diagnostics[0]).toContain('"previewSwitched":0');
+
+    await restore(callPage);
+    await expect.poll(() => colourAt(callPage, 'local', ...CENTRE)).toBe('camera');
+    await expect.poll(() => colourAt(callPage, 'remote', ...CENTRE)).toBe('camera');
+  });
+
+  test('a preview of the camera itself shows the whole meme', async ({ callPage }) => {
+    await callPage.evaluate(() => window.harness.start({ effect: true, previewOf: 'camera' }));
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('cyan');
+    await callPage.evaluate(() => window.harness.load('meme', '#ff00ff', 640, 480));
+
+    await show(callPage);
+
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('magenta');
+    await expect.poll(() => colourAt(callPage, 'local', ...LEFT)).toBe('magenta');
+  });
+
+  test('the meme follows the page as it turns the effect on and off mid-call', async ({
+    callPage,
+  }) => {
+    await startCall(callPage);
+    await callPage.evaluate(() => window.harness.load('meme', '#ff00ff', 640, 480));
+
+    await callPage.evaluate(() => window.harness.setEffect(true));
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('cyan');
+    await show(callPage);
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('magenta');
+    await expect.poll(() => colourAt(callPage, 'local', ...LEFT)).toBe('magenta');
+
+    // Effect off while the meme is up: the camera stand-in is sent again and takes over.
+    await callPage.evaluate(() => window.harness.setEffect(false));
+    await expect.poll(async () => (await lastStatus(callPage))?.downstream).toBe(false);
+    await expect.poll(() => colourAt(callPage, 'local', ...LEFT)).toBe('magenta');
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('magenta');
+    expect(await pageSeesItsOwnStream(callPage)).toBe(true);
+
+    await restore(callPage);
+    await expect.poll(() => colourAt(callPage, 'remote', ...CENTRE)).toBe('camera');
+    await expect.poll(() => colourAt(callPage, 'local', ...CENTRE)).toBe('camera');
+  });
+
+  test('disabling the processed track sends black, not the meme', async ({ callPage }) => {
+    await callPage.evaluate(() => window.harness.start({ effect: true }));
+    await expect.poll(() => colourAt(callPage, 'remote', ...LEFT)).toBe('cyan');
+    await callPage.evaluate(() => window.harness.load('meme', '#ff00ff', 640, 480));
+    await show(callPage);
+    await expect.poll(() => colourAt(callPage, 'remote', ...CENTRE)).toBe('magenta');
+
+    await callPage.evaluate(() => {
+      window.harness.call.sentTrack.enabled = false;
+    });
+
+    await expect.poll(() => colourAt(callPage, 'remote', ...CENTRE)).toBe('black');
+  });
 });

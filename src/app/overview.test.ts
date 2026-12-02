@@ -8,6 +8,8 @@ const status = (patch: Partial<PageStatus> = {}): PageStatus => ({
   enabled: true,
   liveTracks: 0,
   showing: null,
+  downstream: false,
+  previewSwitched: false,
   lastSwitchMs: null,
   ...patch,
 });

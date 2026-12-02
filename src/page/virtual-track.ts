@@ -18,6 +18,14 @@ export interface VirtualTrackHooks {
   readonly onRelease: () => void;
 }
 
+/** Every stand-in handed to the page, clones included. */
+const standIns = new WeakSet<MediaStreamTrack>();
+
+/** Whether MemeCam itself gave this track to the page in place of a camera. */
+export function isStandIn(track: MediaStreamTrack): boolean {
+  return standIns.has(track);
+}
+
 export function createVirtualTrack(
   camera: MediaStreamTrack,
   hooks: VirtualTrackHooks,
@@ -44,6 +52,7 @@ export function createVirtualTrack(
 
   const adopt = (handle: MediaStreamTrack): MediaStreamTrack => {
     handles.add(handle);
+    standIns.add(handle);
     const nativeStop = handle.stop.bind(handle);
     const nativeClone = handle.clone.bind(handle);
 

@@ -19,6 +19,17 @@ export interface PageStatus {
   readonly liveTracks: number;
   /** Id of the meme being transmitted, or `null` while the camera is shown. */
   readonly showing: string | null;
+  /**
+   * The page sends a processed version of the camera (a background effect,
+   * for instance) and memes are inserted after that processing.
+   */
+  readonly downstream: boolean;
+  /**
+   * The page's own preview is pointed at the track being sent, so it shows the
+   * meme too. Only ever true while a meme is on air and `downstream` is true;
+   * when it is false then, the preview keeps showing the camera.
+   */
+  readonly previewSwitched: boolean;
   /** Milliseconds between the last show request and its first replaced frame. */
   readonly lastSwitchMs: number | null;
 }
@@ -102,8 +113,10 @@ export function parseToPage(data: unknown): ToPage | null {
 
 export function parsePageStatus(raw: unknown): PageStatus | null {
   if (!isRecord(raw)) return null;
-  const { supported, enabled, liveTracks, showing, lastSwitchMs } = raw;
+  const { supported, enabled, liveTracks, showing, downstream, previewSwitched } = raw;
+  const { lastSwitchMs } = raw;
   if (typeof supported !== 'boolean' || typeof enabled !== 'boolean') return null;
+  if (typeof downstream !== 'boolean' || typeof previewSwitched !== 'boolean') return null;
   if (typeof liveTracks !== 'number' || !Number.isInteger(liveTracks) || liveTracks < 0) {
     return null;
   }
@@ -111,7 +124,7 @@ export function parsePageStatus(raw: unknown): PageStatus | null {
   if (lastSwitchMs !== null && (typeof lastSwitchMs !== 'number' || !(lastSwitchMs >= 0))) {
     return null;
   }
-  return { supported, enabled, liveTracks, showing, lastSwitchMs };
+  return { supported, enabled, liveTracks, showing, downstream, previewSwitched, lastSwitchMs };
 }
 
 export function parseToExtension(data: unknown): ToExtension | null {

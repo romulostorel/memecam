@@ -1,11 +1,11 @@
 import { containRect } from '../domain/geometry';
 
 /**
- * Decoded meme images, and the video frame built from the one on screen.
+ * Decoded meme images, and the video frames built from the one on screen.
  *
  * Decoding happens ahead of time (`load`); showing a meme then only costs one
  * canvas draw for its first frame. Every later frame re-stamps that same
- * picture with the camera frame's timestamp, which shares the pixels instead
+ * picture with the incoming frame's timestamp, which shares the pixels instead
  * of copying them.
  */
 export interface MemeFrames {
@@ -15,9 +15,16 @@ export interface MemeFrames {
   whenReady(id: string): Promise<boolean>;
   /** A frame showing the meme, sized and timed like `like`; `null` if the image is not decoded. */
   frame(id: string, like: VideoFrame): VideoFrame | null;
-  /** Frees the frame kept for the meme on screen. */
+  /** Frees the frames kept for the meme on screen. */
   releaseStill(): void;
 }
+
+/**
+ * Pictures kept for the meme on screen, one per frame size. Two is the normal
+ * maximum (the camera's size and the size the page sends); more only appear
+ * when a resolution changes mid-meme.
+ */
+const MAX_STILLS = 4;
 
 function renderStill(bitmap: ImageBitmap, width: number, height: number): VideoFrame {
   const canvas = new OffscreenCanvas(width, height);
@@ -34,11 +41,15 @@ function renderStill(bitmap: ImageBitmap, width: number, height: number): VideoF
 export function createMemeFrames(): MemeFrames {
   const decoding = new Map<string, Promise<boolean>>();
   const bitmaps = new Map<string, ImageBitmap>();
-  let still: { readonly key: string; readonly frame: VideoFrame } | null = null;
+  /** The meme the stills below belong to. */
+  let stillsOf: string | null = null;
+  /** Rendered pictures of that meme, by frame size. */
+  const stills = new Map<string, VideoFrame>();
 
   const releaseStill = (): void => {
-    still?.frame.close();
-    still = null;
+    for (const still of stills.values()) still.close();
+    stills.clear();
+    stillsOf = null;
   };
 
   return {
@@ -69,7 +80,7 @@ export function createMemeFrames(): MemeFrames {
         decoding.delete(id);
         bitmaps.get(id)?.close();
         bitmaps.delete(id);
-        if (still?.key.startsWith(`${id}@`) === true) releaseStill();
+        if (stillsOf === id) releaseStill();
       }
     },
 
@@ -82,13 +93,18 @@ export function createMemeFrames(): MemeFrames {
       if (bitmap === undefined) return null;
       const width = like.displayWidth;
       const height = like.displayHeight;
-      // Rebuilt when the meme changes or the camera changes resolution mid-call.
-      const key = `${id}@${String(width)}x${String(height)}`;
-      if (still?.key !== key) {
-        releaseStill();
-        still = { key, frame: renderStill(bitmap, width, height) };
+      if (stillsOf !== id) releaseStill();
+      // The camera and the track the page sends may differ in size, and both
+      // can ask for frames of the same meme in turn.
+      const size = `${String(width)}x${String(height)}`;
+      let still = stills.get(size);
+      if (still === undefined) {
+        if (stills.size >= MAX_STILLS) releaseStill();
+        still = renderStill(bitmap, width, height);
+        stills.set(size, still);
       }
-      return new VideoFrame(still.frame, {
+      stillsOf = id;
+      return new VideoFrame(still, {
         timestamp: like.timestamp,
         ...(like.duration === null ? {} : { duration: like.duration }),
       });

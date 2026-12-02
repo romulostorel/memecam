@@ -9,6 +9,8 @@ const memeFrame = {} as VideoFrame;
 interface Setup {
   readonly controller: Controller;
   readonly reports: PageStatus[];
+  /** Every request made to switch (`true`) or give back (`false`) the page's preview. */
+  readonly previewSyncs: boolean[];
   readonly frames: MemeFrames;
   /** Moves the injected clock, without firing timers. */
   readonly advance: (ms: number) => void;
@@ -20,11 +22,14 @@ function setup(
     ready?: Record<string, Promise<boolean>>;
     /** Camera tracks live at the start; one by default, as during a call. */
     liveTracks?: number;
+    /** Preview elements the page has that can be pointed at the track being sent. */
+    previews?: number;
   } = {},
 ): Setup {
   const ready = options.ready ?? { a: Promise.resolve(true), b: Promise.resolve(true) };
   let clock = 1000;
   const reports: PageStatus[] = [];
+  const previewSyncs: boolean[] = [];
   const frames: MemeFrames = {
     load: vi.fn(),
     evict: vi.fn(),
@@ -36,12 +41,17 @@ function setup(
     supported: options.supported ?? true,
     frames,
     report: (status) => reports.push(status),
+    syncPreview: (active) => {
+      previewSyncs.push(active);
+      return active ? (options.previews ?? 0) : 0;
+    },
     now: () => clock,
   });
   for (let track = 0; track < (options.liveTracks ?? 1); track += 1) controller.trackStarted();
   return {
     controller,
     reports,
+    previewSyncs,
     frames,
     advance: (ms) => {
       clock += ms;
@@ -138,7 +148,7 @@ describe('replace', () => {
     const { controller } = setup();
     controller.configure(true);
 
-    expect(controller.replace(cameraFrame)).toBeNull();
+    expect(controller.replace(cameraFrame, 'source')).toBeNull();
   });
 
   it('answers with the meme frame while a meme is on screen', async () => {
@@ -146,7 +156,7 @@ describe('replace', () => {
     controller.configure(true);
     await controller.show('a', null);
 
-    expect(controller.replace(cameraFrame)).toBe(memeFrame);
+    expect(controller.replace(cameraFrame, 'source')).toBe(memeFrame);
   });
 
   it('reports how long the switch took, measured from the request', async () => {
@@ -155,7 +165,7 @@ describe('replace', () => {
     await controller.show('a', null);
     advance(30);
 
-    controller.replace(cameraFrame);
+    controller.replace(cameraFrame, 'source');
 
     expect(controller.status().lastSwitchMs).toBe(30);
   });
@@ -166,7 +176,7 @@ describe('replace', () => {
     await controller.show('a', 3000);
     advance(2999);
 
-    expect(controller.replace(cameraFrame)).toBe(memeFrame);
+    expect(controller.replace(cameraFrame, 'source')).toBe(memeFrame);
   });
 
   it('returns to the camera on the first frame past the deadline', async () => {
@@ -175,7 +185,7 @@ describe('replace', () => {
     await controller.show('a', 3000);
     advance(3000);
 
-    expect(controller.replace(cameraFrame)).toBeNull();
+    expect(controller.replace(cameraFrame, 'source')).toBeNull();
   });
 
   it('lets the camera through if the image on screen is no longer decoded', async () => {
@@ -184,7 +194,142 @@ describe('replace', () => {
     await controller.show('a', null);
     vi.mocked(frames.frame).mockReturnValue(null);
 
-    expect(controller.replace(cameraFrame)).toBeNull();
+    expect(controller.replace(cameraFrame, 'source')).toBeNull();
+  });
+});
+
+describe('a page that processes the camera before sending it', () => {
+  it('gets the meme on the track it sends', async () => {
+    const { controller } = setup();
+    controller.configure(true);
+    await controller.show('a', null);
+
+    expect(controller.replace(cameraFrame, 'outgoing')).toBe(memeFrame);
+  });
+
+  it('also gets the meme at the camera, so its own preview shows it whatever it renders from', async () => {
+    const { controller } = setup();
+    controller.configure(true);
+    await controller.show('a', null);
+    controller.replace(cameraFrame, 'outgoing');
+
+    expect(controller.replace(cameraFrame, 'source')).toBe(memeFrame);
+  });
+
+  it('is reported, so the interface can say the preview stays on the camera', () => {
+    const { controller } = setup();
+
+    controller.replace(cameraFrame, 'outgoing');
+
+    expect(controller.status().downstream).toBe(true);
+  });
+
+  it('is reported as gone once its processed track stops carrying frames', () => {
+    const { controller, reports, advance } = setup();
+    controller.replace(cameraFrame, 'outgoing');
+    advance(500);
+
+    controller.replace(cameraFrame, 'source');
+
+    expect(reports.at(-1)).toMatchObject({ downstream: false });
+  });
+
+  it('still returns to the camera at the deadline', async () => {
+    const { controller, advance } = setup();
+    controller.configure(true);
+    await controller.show('a', 3000);
+    advance(3000);
+
+    expect(controller.replace(cameraFrame, 'outgoing')).toBeNull();
+  });
+});
+
+describe('the page’s own preview', () => {
+  it('is pointed at the track being sent when a meme goes in after the page’s effects', async () => {
+    const { controller } = setup({ previews: 1 });
+    controller.configure(true);
+    controller.replace(cameraFrame, 'outgoing');
+
+    await controller.show('a', null);
+
+    expect(controller.status()).toMatchObject({ downstream: true, previewSwitched: true });
+  });
+
+  it('is reported as untouched when the page has no preview that can be switched', async () => {
+    const { controller } = setup({ previews: 0 });
+    controller.configure(true);
+    controller.replace(cameraFrame, 'outgoing');
+
+    await controller.show('a', null);
+
+    expect(controller.status()).toMatchObject({ downstream: true, previewSwitched: false });
+  });
+
+  it('is left alone when the meme goes in at the camera, which the page already previews', async () => {
+    const { controller, previewSyncs } = setup({ previews: 1 });
+    controller.configure(true);
+
+    await controller.show('a', null);
+
+    expect(previewSyncs).not.toContain(true);
+  });
+
+  it('is given back when the camera is restored', async () => {
+    const { controller, previewSyncs } = setup({ previews: 1 });
+    controller.configure(true);
+    controller.replace(cameraFrame, 'outgoing');
+    await controller.show('a', null);
+
+    controller.restore();
+
+    expect(previewSyncs.at(-1)).toBe(false);
+    expect(controller.status().previewSwitched).toBe(false);
+  });
+
+  it('is given back when the page stops sending a processed track mid-meme', async () => {
+    const { controller, advance } = setup({ previews: 1 });
+    controller.configure(true);
+    controller.replace(cameraFrame, 'outgoing');
+    await controller.show('a', null);
+    advance(500);
+
+    controller.replace(cameraFrame, 'source');
+
+    expect(controller.status()).toMatchObject({ downstream: false, previewSwitched: false });
+  });
+
+  it('is looked at again periodically while the meme is up, to catch a new preview element', async () => {
+    const { controller, previewSyncs } = setup({ previews: 1 });
+    controller.configure(true);
+    controller.replace(cameraFrame, 'outgoing');
+    await controller.show('a', null);
+    const before = previewSyncs.length;
+
+    Array.from({ length: 15 }).forEach(() => controller.replace(cameraFrame, 'outgoing'));
+
+    expect(previewSyncs.length).toBe(before + 1);
+  });
+});
+
+describe('isActive', () => {
+  it('is false until the configuration is known', () => {
+    expect(setup().controller.isActive()).toBe(false);
+  });
+
+  it('follows the on/off switch', () => {
+    const { controller } = setup();
+
+    controller.configure(true);
+
+    expect(controller.isActive()).toBe(true);
+  });
+
+  it('is false when the browser cannot replace video', () => {
+    const { controller } = setup({ supported: false });
+
+    controller.configure(true);
+
+    expect(controller.isActive()).toBe(false);
   });
 });
 

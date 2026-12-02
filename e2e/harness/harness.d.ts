@@ -5,6 +5,8 @@ interface HarnessStatus {
   enabled: boolean;
   liveTracks: number;
   showing: string | null;
+  downstream: boolean;
+  previewSwitched: boolean;
   lastSwitchMs: number | null;
   /** performance.now() when the page received this status. */
   at: number;
@@ -14,7 +16,12 @@ interface Harness {
   /** Populated by start(). */
   call: {
     stream: MediaStream;
+    /** The camera as the page received it from getUserMedia. */
     videoTrack: MediaStreamTrack;
+    /** What the page sends: the camera, or the camera with the page's effect. */
+    sentTrack: MediaStreamTrack;
+    /** The stream the page gave its preview element. */
+    previewStream: MediaStream;
     audioTrack: MediaStreamTrack;
     sender: RTCRtpSender;
     local: RTCPeerConnection;
@@ -22,7 +29,20 @@ interface Harness {
     renegotiations: number;
   };
   statuses: HarnessStatus[];
-  start(options?: { audio?: boolean; video?: MediaTrackConstraints | boolean }): Promise<void>;
+  start(options?: {
+    audio?: boolean;
+    video?: MediaTrackConstraints | boolean;
+    /** Send the camera through the page's own "virtual background" (left third painted cyan). */
+    effect?: boolean;
+    /**
+     * What the preview element plays: the track that is sent (default), a
+     * clone() of it, a second run of the effect that MemeCam cannot link to
+     * what is sent, or the camera before the effect.
+     */
+    previewOf?: 'sent' | 'clone' | 'separate' | 'camera';
+  }): Promise<void>;
+  /** Turns the page's effect on or off mid-call, with replaceTrack. */
+  setEffect(on: boolean): Promise<void>;
   /** [r, g, b] at a position given as fractions of the video size; null before the first frame. */
   pixel(id: 'local' | 'remote', fx: number, fy: number): number[] | null;
   /** Audio packets received by the far end, and sound energy captured at the microphone. */

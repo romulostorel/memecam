@@ -13,6 +13,8 @@ const status: PageStatus = {
   enabled: true,
   liveTracks: 1,
   showing: 'a',
+  downstream: false,
+  previewSwitched: false,
   lastSwitchMs: 12.5,
 };
 
@@ -78,6 +80,8 @@ describe('parseToExtension', () => {
     { name: 'a fractional track count', patch: { liveTracks: 0.5 } },
     { name: 'a non-boolean support flag', patch: { supported: 'yes' } },
     { name: 'an empty meme id', patch: { showing: '' } },
+    { name: 'a non-boolean downstream flag', patch: { downstream: 1 } },
+    { name: 'a missing preview flag', patch: { previewSwitched: undefined } },
     { name: 'a negative latency', patch: { lastSwitchMs: -1 } },
   ])('rejects a status with $name', ({ patch }) => {
     const data = {

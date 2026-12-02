@@ -7,7 +7,15 @@ import {
   type TabCommand,
 } from './runtime';
 
-const status = { supported: true, enabled: true, liveTracks: 1, showing: null, lastSwitchMs: null };
+const status = {
+  supported: true,
+  enabled: true,
+  liveTracks: 1,
+  showing: null,
+  downstream: false,
+  previewSwitched: false,
+  lastSwitchMs: null,
+};
 
 describe('parseTabCommand', () => {
   it.each<{ name: string; command: TabCommand }>([

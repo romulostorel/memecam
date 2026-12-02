@@ -6,8 +6,11 @@
 import { parseToPage, toExtension, type ToExtension } from '../protocol/bridge';
 import { createController } from './controller';
 import { installGetUserMediaPatch } from './intercept';
+import { installCloneLineage } from './lineage';
 import { createMemeFrames } from './meme-frames';
-import { createVirtualTrack } from './virtual-track';
+import { installOutgoingPatch } from './outgoing';
+import { installPreviewSwitcher } from './preview';
+import { createVirtualTrack, isStandIn } from './virtual-track';
 
 const INSTALLED = Symbol.for('memecam.page');
 
@@ -28,12 +31,15 @@ function start(): void {
 
   const supported = isSupported();
   const frames = createMemeFrames();
+  // Set once the outgoing relays exist; until then there is no preview to adjust.
+  let syncPreview: (active: boolean) => number = () => 0;
   const controller = createController({
     supported,
     frames,
     report: (status) => {
       post({ type: 'status', status });
     },
+    syncPreview: (active) => syncPreview(active),
     now: () => performance.now(),
   });
 
@@ -65,7 +71,7 @@ function start(): void {
       shouldIntercept: () => controller.shouldIntercept(),
       wrap: (camera) => {
         const virtual = createVirtualTrack(camera, {
-          replace: (frame) => controller.replace(frame),
+          replace: (frame) => controller.replace(frame, 'source'),
           onRelease: () => {
             controller.trackEnded();
           },
@@ -74,6 +80,22 @@ function start(): void {
         return virtual;
       },
     });
+    if (typeof RTCPeerConnection === 'function' && typeof RTCRtpSender === 'function') {
+      const rootOf = installCloneLineage();
+      const relays = installOutgoingPatch({
+        isActive: () => controller.isActive(),
+        isStandIn,
+        replace: (frame) => controller.replace(frame, 'outgoing'),
+      });
+      const previews = installPreviewSwitcher({
+        relayOf: (track) => relays.relayOf(track),
+        rootOf,
+        relayed: () => relays.relayed(),
+        isRelay: (track) => relays.isRelay(track),
+        isStandIn,
+      });
+      syncPreview = (active) => previews.sync(active);
+    }
   } else {
     console.warn('[MemeCam] this browser cannot replace video; the camera is left untouched');
   }
