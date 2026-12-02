@@ -9,15 +9,17 @@ seconds your camera comes back by itself.
 
 ## Status
 
-MVP, not yet tried on a real call.
+MVP, in its first rounds on real calls.
 
 - **Verified automatically** (Chrome for Testing 159, macOS): the built
   extension, loaded into a real browser, replaces the camera with an image and
   restores it on the same video track. The check is made at the receiving end
   of a real WebRTC connection, not on a local preview.
-- **Not verified:** a real Google Meet call. The automated tests use a local
-  stand-in page served at a `meet.google.com` address. Run the
-  [checklist](#testing-on-a-google-meet-call) below before relying on it.
+- **Partly verified on Google Meet:** a first real call (2026-12-01) showed the
+  camera interception and the meme working, and exposed that a Meet virtual
+  background cut the meme out. That is fixed in the code and reproduced in the
+  automated tests, but the fix has not been rerun on Meet. The
+  [checklist](#testing-on-a-google-meet-call) below is still to be completed.
 - **Scope:** still images on Google Meet. GIF and video playback are not
   built; an animated file contributes its first frame.
 
@@ -76,6 +78,12 @@ Two things that look like bugs and are not:
   routed through MemeCam (passing straight through) until you toggle it in the
   call.
 
+With a Meet background or effect on, others see the whole meme, not a cut-out.
+Your own tile should show the whole meme too; if it shows the meme cut out
+like a person, MemeCam could not find your tile. Each time a meme goes on air
+with an effect on, the tab's console logs a `[MemeCam] self-view diagnostic`
+line; please send it along with the report.
+
 ## Testing on a Google Meet call
 
 Needs two participants: you, and a second device or a friend. A second browser
@@ -85,23 +93,23 @@ guest.
 Setup: load the extension, add three images, start a meeting at
 <https://meet.google.com>, join from the second participant.
 
-| #   | Do                                                            | Expect                                                                              |
-| --- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| 1   | Join with camera and microphone on                            | Both sides see and hear normally. The popup says it is showing your camera.         |
-| 2   | Press `⌥⇧1` / `Alt+Shift+1`                                   | The **other participant** sees the meme within a blink, with black bars if needed.  |
-| 3   | Keep talking while the meme is up                             | The other participant hears you without interruption.                               |
-| 4   | Wait for the chosen duration                                  | Your camera returns for the other participant, with no freeze or reconnect.         |
-| 5   | Set **Manual**, show a meme, press `⌥⇧0`                      | The meme stays until you press the key, then the camera returns.                    |
-| 6   | Show shortcut 1, then shortcut 2 right away                   | The second meme replaces the first directly.                                        |
-| 7   | Click a meme in the popup, then **Back to camera**            | Same result as the keys.                                                            |
-| 8   | Turn the camera off in Meet                                   | The camera light goes off. The popup says the camera is off.                        |
-| 9   | Turn the camera back on                                       | Camera returns normally; shortcuts work again.                                      |
-| 10  | Change camera in Meet's settings (if you have two)            | Meet lists the real camera names; video continues; shortcuts work.                  |
-| 11  | Show a meme with **Manual**, switch to another tab for 30 s   | The other participant keeps seeing the meme; nothing freezes.                       |
-| 12  | Turn on a Meet effect (background blur)                       | Camera still works. Note what the effect does to a meme (it will be processed too). |
-| 13  | Present your screen                                           | Screen sharing is unaffected.                                                       |
-| 14  | Turn MemeCam off in the popup, then camera off and on in Meet | The call works exactly as without the extension; shortcuts do nothing.              |
-| 15  | Leave the call                                                | The camera light goes off.                                                          |
+| #   | Do                                                            | Expect                                                                                                                                       |
+| --- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Join with camera and microphone on                            | Both sides see and hear normally. The popup says it is showing your camera.                                                                  |
+| 2   | Press `⌥⇧1` / `Alt+Shift+1`                                   | The **other participant** sees the meme within a blink, with black bars if needed.                                                           |
+| 3   | Keep talking while the meme is up                             | The other participant hears you without interruption.                                                                                        |
+| 4   | Wait for the chosen duration                                  | Your camera returns for the other participant, with no freeze or reconnect.                                                                  |
+| 5   | Set **Manual**, show a meme, press `⌥⇧0`                      | The meme stays until you press the key, then the camera returns.                                                                             |
+| 6   | Show shortcut 1, then shortcut 2 right away                   | The second meme replaces the first directly.                                                                                                 |
+| 7   | Click a meme in the popup, then **Back to camera**            | Same result as the keys.                                                                                                                     |
+| 8   | Turn the camera off in Meet                                   | The camera light goes off. The popup says the camera is off.                                                                                 |
+| 9   | Turn the camera back on                                       | Camera returns normally; shortcuts work again.                                                                                               |
+| 10  | Change camera in Meet's settings (if you have two)            | Meet lists the real camera names; video continues; shortcuts work.                                                                           |
+| 11  | Show a meme with **Manual**, switch to another tab for 30 s   | The other participant keeps seeing the meme; nothing freezes.                                                                                |
+| 12  | Turn on a Meet background or blur, then show a meme           | The **other participant** sees the whole meme, not cut out, and so do you on your own tile. After the meme, your background is back on both. |
+| 13  | Present your screen                                           | Screen sharing is unaffected.                                                                                                                |
+| 14  | Turn MemeCam off in the popup, then camera off and on in Meet | The call works exactly as without the extension; shortcuts do nothing.                                                                       |
+| 15  | Leave the call                                                | The camera light goes off.                                                                                                                   |
 
 If a step fails, open DevTools on the Meet tab and look for console lines
 starting with `[MemeCam]`, then note the step in
@@ -153,6 +161,8 @@ analytics and no network request made by the extension.
 
 `getUserMedia` is patched inside the call page, and the camera track is routed
 through an insertable-streams pipeline whose frames can be replaced on the fly.
+When the page applies its own effects, the same replacement happens on the
+track it sends, after those effects.
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): contexts, pipeline, flows, code map.
 - [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md): what was chosen, what

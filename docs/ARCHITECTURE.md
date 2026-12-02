@@ -9,8 +9,11 @@ A call app gets its camera from `getUserMedia`. MemeCam patches that function
 inside the page and hands the app a stand-in video track instead of the real
 one. Camera frames flow through the stand-in untouched until the user fires a
 meme; from the next frame on, each camera frame is swapped for a frame of the
-image. The app, its `RTCPeerConnection` and the other participants only ever
-see one continuous track.
+image. If the app processes the camera before sending it (a virtual
+background, for instance), the swap happens later instead, on a relay of the
+track the app hands to WebRTC, so the app's effect never sees the meme. Either
+way the app, its `RTCPeerConnection` and the other participants only ever see
+one continuous track.
 
 ## Execution contexts
 
@@ -53,19 +56,46 @@ no `eval`, no DOM string sinks, no workers and no network (TD-001).
 
 ## The video pipeline
 
-`src/page/virtual-track.ts`, one instance per camera track:
+The frame-swapping core is `src/page/frame-pipeline.ts`. It is used in two
+places (TD-015, TD-017):
+
+| Stage      | Where                                               | Built by                    | Inserts the meme                                   |
+| ---------- | --------------------------------------------------- | --------------------------- | -------------------------------------------------- |
+| `source`   | on the camera, as it comes out of `getUserMedia`    | `src/page/virtual-track.ts` | always, so the page's own tile shows it            |
+| `outgoing` | on the track the page attaches to an `RTCRtpSender` | `src/page/outgoing.ts`      | when the page sends a processed copy of the camera |
 
 ```
-real camera track
+                 ┌─ source stage ─┐      page's own effect       ┌─ outgoing stage ─┐
+real camera ───► │ camera stand-in│ ───► (background, blur…) ───►│ relay            │───► RTCRtpSender
+                 └────────────────┘         optional             └──────────────────┘
+                   meme goes here                                   and here again,
+                   always                                           over whatever the
+                                                                    effect made of it
+```
+
+With no page effect the stand-in itself is what the page sends: there is no
+relay, and the page's preview shows the meme. With an effect, the effect draws
+the meme as it draws a person (on Meet: cut out over the background), the
+page's own tile shows that version, and the relay replaces it with the whole
+meme before it is sent. Where the page's tile is a `<video>` playing the track
+it sends, or a `clone()` of it (`src/page/lineage.ts`), `src/page/preview.ts`
+points it at the relay for as long as the meme is up, so the tile shows the
+whole meme too (TD-016, TD-018).
+
+Each stage is this pipeline, one instance per track:
+
+```
+input track (the camera, or the page's processed track)
       │
-MediaStreamTrackProcessor.readable          one VideoFrame per camera frame
+MediaStreamTrackProcessor.readable          one VideoFrame per input frame
       │
-TransformStream ── controller.replace(frame) ──► null: forward the camera frame
-      │                                          frame: close the camera frame,
-      │                                                 forward the meme frame
+TransformStream ── controller.replace(frame, stage) ──► null: forward the frame
+      │                                                 frame: close the input,
+      │                                                        forward the meme
 MediaStreamTrackGenerator.writable
       │
-stand-in track ──► returned to the page inside the original MediaStream
+output track ──► source stage: returned to the page inside the original MediaStream
+                 outgoing stage: attached to the sender in place of the page's track
 ```
 
 - **No clock of its own.** Frames are pulled as the camera delivers them. No
@@ -82,6 +112,9 @@ stand-in track ──► returned to the page inside the original MediaStream
 - **Audio is never touched.** The patch calls the native `getUserMedia` with
   the page's constraints and swaps only the video tracks inside the stream the
   browser returned.
+- **The relay is invisible to the page.** `sender.track` still returns the
+  page's own track, `enabled` set on that track is mirrored to the relay, and
+  screen or tab captures are never relayed (TD-015).
 - **It fails open.** Unsupported browser, switched off, or any error while
   wrapping: the page gets the browser's own stream.
 
@@ -97,7 +130,9 @@ camera ─────────────────────► meme(i
 ```
 
 A meme can only be on air while a camera track is live; a request with the
-camera off is ignored rather than armed for later.
+camera off is ignored rather than armed for later. The controller also decides,
+per frame, which stage inserts the meme: the outgoing one while a relay has
+carried a frame in the last half second, the source one otherwise.
 
 ## Flows
 
@@ -110,8 +145,8 @@ script reports `liveTracks: 1` → content script starts preloading images
 `commandToTabCommand` → `chrome.tabs.sendMessage` to every call tab → content
 script resolves the slot to a meme, makes sure its image was sent, posts
 `show` → page controller waits for the decode (already done if preloaded) and
-flips the state → the next camera frame is replaced → status is reported back
-and broadcast to any open popup.
+flips the state → the next frame at the active stage is replaced → status is
+reported back and broadcast to any open popup.
 
 **Popup click.** Same as a key press from `chrome.tabs.sendMessage` onwards;
 the popup talks to the tabs directly.

@@ -284,18 +284,177 @@ Meet call yet; see [Open risks](#open-risks).
   meme cannot be shown with the camera off; that would require presenting a
   camera the app has not asked for, which is out of scope.
 
+## TD-015 — Insert the meme after the page's own video effects
+
+- **Status:** Accepted, amended by TD-017 (the camera stand-in no longer lets
+  the camera through while a relay is active) · **Date:** 2026-12-01
+- **Context:** First run on a real Google Meet call (2026-12-01, by the
+  project owner): the interception works, but with a Meet virtual background
+  on, the meme was cut out as if it were a person and composited over the
+  background. Meet processes the camera track it gets from `getUserMedia` and
+  sends the processed track, so a meme inserted at the camera goes through the
+  effect too. Risk R3 had anticipated this.
+- **Decision:** Add a second insertion point, on the way out. The page script
+  patches `RTCPeerConnection.addTrack` / `addTransceiver` and
+  `RTCRtpSender.replaceTrack`: when the page attaches a live, camera-like video
+  track that is not one of MemeCam's stand-ins, the sender receives a relay of
+  it (`src/page/outgoing.ts`, same frame pipeline as TD-002) and the meme is
+  swapped in there. While such a relay is carrying frames, the camera stand-in
+  lets the camera through, so the page's effect keeps working on the real
+  picture; when no relay is active, the meme goes in at the camera stand-in as
+  before.
+  - The page never sees the relay: `sender.track` returns the page's own
+    track, `getStats(track)` is mapped, and `enabled` set on the page's track is
+    mirrored, so "camera off by disabling the track" still sends black.
+  - Screen and tab captures are never relayed (display surface, or a
+    `detail`/`text` content hint).
+- **Alternatives:**
+  - _Insert at both points always._ Simpler, but feeds memes into the page's
+    effect: its segmentation, framing and lighting would adapt to the meme and
+    need time to recover on the real picture afterwards, and the preview would
+    show a mangled meme.
+  - _Replace the `writable` of the page's `MediaStreamTrackGenerator`._ Would
+    fix the preview as well, but only for pages that build their effect that
+    way, and frames written from a worker would be cloned across realms
+    without their originals being closed.
+  - _Swap the track inside the page's preview element._ Needs shadowing
+    `srcObject` and `MediaStream` mutations; too invasive for a third-party
+    page.
+- **Consequences:**
+  - **Measured (harness):** with a page-side effect, the far end receives the
+    whole meme and, after restore, the effect on the camera again; the page's
+    own track stays on the sender; no renegotiation. Without the outgoing
+    relay the same test fails with the effect painted over the meme.
+  - **Verified on Meet** (owner, 2026-12-01, background on): the other
+    participants saw the whole meme, so Meet attaches its processed track
+    through these methods in the page's top frame.
+  - **The page's preview would not show the meme by itself** (it plays the
+    page's processed track, upstream of the relay). TD-016 addresses that.
+  - Four more prototypes are patched in a third-party page
+    (`RTCPeerConnection`, `RTCRtpSender`, the `enabled` setter of
+    `MediaStreamTrack`). Each wrapper forwards its arguments untouched and
+    falls back to the page's track on any error.
+  - The SDP carries the relay's track id, not the page's. A page that matches
+    its own track ids against the local description would be confused.
+    Unverified for Meet.
+  - With an effect on, video crosses the page's main thread twice (stand-in,
+    then relay).
+  - Tracks attached through the legacy `addStream` are not relayed.
+
+## TD-016 — Point the page's preview at the relay while a meme is up
+
+- **Status:** Accepted, did not take effect on Meet (2026-12-01); kept for
+  pages that preview the very track they send · **Date:** 2026-12-01
+- **Context:** After TD-015, with a page effect on, others saw the meme but
+  the user's own preview kept showing the camera. The owner asked to keep
+  seeing the meme on their own tile, as before.
+- **Decision:** While a meme is on air and is being inserted on a relay, every
+  `<video>` element whose stream contains the relayed track is temporarily
+  given a stream with the relay in its place (`src/page/preview.ts`); when the
+  camera returns, the element gets its own stream back. `srcObject` is shimmed
+  so the page, reading it, still receives the stream it assigned, and a new
+  assignment by the page always wins. Elements are looked at again about twice
+  a second while the meme is up.
+- **Alternatives:**
+  - _Also insert at the camera, so the page's effect draws the meme._ That is
+    the behaviour first seen on Meet: the preview shows the meme cut out and
+    composited, and the effect adapts to a picture that is not a person.
+  - _Keep the preview permanently on the relay._ No flicker at show and
+    restore, but any stream bookkeeping the page does would silently diverge
+    from what its element plays for the whole call instead of a few seconds.
+  - _Mutate the page's `MediaStream` in place._ No reload flicker either, but
+    the page would find a track it does not know in its own stream and could
+    stop the relay instead of its real track.
+- **Consequences:**
+  - **Measured (harness):** with a page effect on, the page's preview and the
+    far end both show the whole meme; afterwards the preview is back on the
+    page's processed track, and the page read its own stream from the element
+    throughout.
+  - **On Meet it did not take effect** (owner's test, 2026-12-01): others saw
+    the whole meme, the user's tile kept showing the camera. Meet's tile is
+    therefore not a `<video>` playing the very track it sends; how it is
+    rendered is unknown. TD-017 makes the tile show the meme regardless.
+  - The preview element reloads its stream at show and at restore: a brief
+    flicker on the user's own tile, not on what is sent.
+  - One more prototype accessor is patched in the page
+    (`HTMLMediaElement.prototype.srcObject`).
+
+## TD-017 — With a page effect on, insert the meme at both stages
+
+- **Status:** Accepted · **Date:** 2026-12-01
+- **Context:** Second run on Meet with TD-015 and TD-016 (owner, 2026-12-01):
+  the other participants saw the whole meme, but the user's own tile showed no
+  meme at all, so the user had no feedback. The owner wants to see the meme on
+  their own tile, as with the very first version.
+- **Decision:** While a meme is on air, the camera stand-in carries it too,
+  whether or not a relay is active. Whatever Meet renders its tile from, the
+  tile is downstream of the camera and shows the meme, drawn through Meet's
+  effect (cut out over the background, as in the first version). The relay
+  still replaces whatever leaves the effect, so the others get the whole meme.
+  Where TD-016 can switch the tile, the user sees the whole meme as well.
+- **Alternatives:**
+  - _Keep the camera clean and find Meet's tile._ Needs knowledge of Meet's
+    DOM or rendering, which this project avoids; also unverifiable from here.
+  - _Overlay MemeCam's own element on the tile._ Same coupling to Meet's
+    layout, and a new visible element inside a third-party page.
+- **Consequences:**
+  - **Measured (harness):** with a preview that plays a copy of the sent track
+    (which TD-016 cannot recognise), the far end gets the whole meme and the
+    preview shows the meme with the page's effect painted on it. With the
+    TD-015 rule restored, the same test shows the camera on the preview, which
+    is what the owner saw.
+  - Meet's effect now processes meme frames, which TD-015 avoided. Its
+    segmentation may take a moment to settle on the real picture after the
+    camera returns. Not observed; to watch on the next Meet run.
+  - Each time a meme goes on air with a relay active, the console logs one
+    `[MemeCam] self-view diagnostic` line: the tracks being relayed, every
+    `<video>` (size, mirrored, what it plays) and every visible `<canvas>`.
+    One such line from Meet tells whether its tile could show the whole meme.
+
+## TD-018 — Recognise clones of the sent track as the self-view
+
+- **Status:** Accepted · **Date:** 2026-12-01
+- **Context:** The TD-017 diagnostic line from a real Meet call
+  (owner, 2026-12-01, background on):
+  `{"previewSwitched":0,"sent":["MediaStreamTrack 1280x720"],"videos":[{"shown":"1027x579","mirrored":true,"paused":false,"plays":["other MediaStreamTrack 1280x720"]}],"canvases":[]}`.
+  Meet's tile is a single mirrored `<video>` playing a track of the same kind
+  and size as the one it sends, but a different object. TD-016 only
+  recognised the exact track being sent, so it skipped the tile.
+- **Decision:** Patch `MediaStreamTrack.prototype.clone` to remember each
+  copy's source (`src/page/lineage.ts`). The preview switcher treats a track
+  whose clone root is the root of a relayed track as a copy of the sent track,
+  and points its element at that relay while a meme is up.
+- **Alternatives:** _Switch any mirrored `<video>` playing an unknown track
+  while a relay is active._ Would also catch copies made without `clone()`,
+  but guesses from styling and could switch the wrong element. Not needed on
+  Meet (2026-12-02).
+- **Consequences:**
+  - **Measured (harness):** a preview playing a `clone()` of the sent track
+    shows the whole meme and returns to the page's effect afterwards; a
+    preview fed by a separate run of the effect still shows the meme as the
+    effect draws it (TD-017).
+  - **Verified on Meet** (owner, 2026-12-02, background on): the user's own
+    tile shows the whole meme, so Meet's tile plays a `clone()` of the sent
+    track made on the main thread. If a Meet update changes that, the
+    diagnostic line shows `"other …"` for the tile again and the tile falls
+    back to the cut-out meme (TD-017).
+  - One more prototype method is patched in the page. The wrapper calls the
+    native `clone` and only records the pair.
+
 ---
 
 ## Open risks
 
-| #   | Risk                                                                                                                                     | Status / mitigation                                                                        |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| R1  | **Not verified on a real Google Meet call.** Meet may request, clone or process the camera in ways the harness does not.                 | Manual checklist in the README. Must pass before the extension is considered working.      |
-| R2  | Chrome removes main-thread `MediaStreamTrackGenerator`.                                                                                  | Feature-detected; fails open. Fallback design noted in TD-002.                             |
-| R3  | Meet's own effects (blur, framing, touch-up) process whatever MemeCam outputs, so they also apply to the meme.                           | Expected behaviour; documented. Untested.                                                  |
-| R4  | The user's own preview in Meet is mirrored, so text in a meme looks reversed to them while others see it correctly.                      | Documented in the interface and README. To be confirmed on a real call.                    |
-| R5  | Service-worker start-up adds latency to a key press after idle.                                                                          | Unmeasured. An in-page key listener (TD-007) is the known remedy.                          |
-| R6  | No frames from the camera (hardware mute, stall) means nothing is sent.                                                                  | Backlog: watchdog clock.                                                                   |
-| R7  | Background-tab behaviour is not verified automatically.                                                                                  | Manual checklist item.                                                                     |
-| R8  | Main-thread jank in the call page delays frames.                                                                                         | Per-frame work is a state check and, while a meme is up, one zero-copy frame construction. |
-| R9  | Image re-encoding at import uses the browser's WebP encoder at quality 0.9; fine detail in very large images is reduced to fit 1280×720. | Intentional (TD-006).                                                                      |
+| #   | Risk                                                                                                                                                                                                                          | Status / mitigation                                                                                                                           |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | **Only partly verified on a real Google Meet call.** First run (2026-12-01): camera interception and showing a meme work; a virtual background mangled the meme (fixed in TD-015 to TD-018, confirmed on Meet by 2026-12-02). | Rerun the README checklist with a second participant.                                                                                         |
+| R2  | Chrome removes main-thread `MediaStreamTrackGenerator`.                                                                                                                                                                       | Feature-detected; fails open. Fallback design noted in TD-002.                                                                                |
+| R3  | The page's own effects apply to whatever enters at the camera. **Confirmed on Meet (2026-12-01).**                                                                                                                            | TD-015 inserts the meme after them. Depends on the page attaching its processed track through `addTrack`, `addTransceiver` or `replaceTrack`. |
+| R4  | The user's own preview in Meet is mirrored, so text in a meme looks reversed to them while others see it correctly.                                                                                                           | Documented in the interface and README. To be confirmed on a real call.                                                                       |
+| R5  | Service-worker start-up adds latency to a key press after idle.                                                                                                                                                               | Unmeasured. An in-page key listener (TD-007) is the known remedy.                                                                             |
+| R6  | No frames from the camera (hardware mute, stall) means nothing is sent.                                                                                                                                                       | Backlog: watchdog clock.                                                                                                                      |
+| R7  | Background-tab behaviour is not verified automatically.                                                                                                                                                                       | Manual checklist item.                                                                                                                        |
+| R8  | Main-thread jank in the call page delays frames.                                                                                                                                                                              | Per-frame work is a state check and, while a meme is up, one zero-copy frame construction.                                                    |
+| R9  | Image re-encoding at import uses the browser's WebP encoder at quality 0.9; fine detail in very large images is reduced to fit 1280×720.                                                                                      | Intentional (TD-006).                                                                                                                         |
+| R10 | With a page effect on, the user's tile shows the whole meme only if it plays a `clone()` of the sent track (TD-018); otherwise the cut-out version (TD-017). Confirmed as a clone on Meet (2026-12-02).                       | If a Meet update changes it, the diagnostic line says which (`copy of sent` or `other`).                                                      |
+| R11 | The relay changes the track id in the SDP and adds prototype patches to the page (TD-015).                                                                                                                                    | Fail-open wrappers. No problem reported in the Meet runs so far (2026-12-01, 2026-12-02).                                                     |

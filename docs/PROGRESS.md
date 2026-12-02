@@ -21,21 +21,44 @@ Phases are defined in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 ## In progress
 
-Nothing.
+- **Phase 5 — Validation on a real Google Meet call.**
+  - 2026-12-01, first run by the project owner: the extension loads, the camera
+    is intercepted and a meme is shown. **Failed with a Meet virtual
+    background:** Meet cut the meme out and composited it over the background.
+  - 2026-12-01: fixed by inserting the meme after the page's own effects
+    (TD-015), reproduced and covered in the end-to-end suite. **Not yet rerun
+    on Meet.**
+  - 2026-12-01: at the owner's request, an attempt to show the meme on the
+    user's own tile in that case too, by pointing the page's preview at what
+    is sent (TD-016).
+  - 2026-12-01, second run on Meet by the owner: **others saw the whole meme;
+    the user's own tile showed no meme** (TD-016 did not take effect).
+  - 2026-12-01: the meme now also enters at the camera (TD-017), so the tile
+    shows it as Meet's background draws it, while others keep getting the
+    whole meme. Covered in the end-to-end suite.
+  - 2026-12-01, owner: the diagnostic line shows Meet's tile is a mirrored
+    `<video>` playing a different track object than the one sent, of the same
+    kind and size. Copies made with `clone()` are now recognised (TD-018), so
+    the tile should show the whole meme. **Not yet run on Meet.**
+  - 2026-12-02, third run on Meet by the owner, background on: **the user's
+    own tile shows the whole meme** (TD-018 confirmed).
 
 ## Next
 
-- **Phase 5 — Validation on a real Google Meet call.** Needs a person and a
-  second participant: run the checklist in the README and record any failing
-  step here. Until this is done, Meet compatibility is unproven.
+- Complete the README checklist with a second participant and record any
+  failing step here.
 
 ## Decisions
 
-Recorded in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (TD-001 … TD-014).
+Recorded in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (TD-001 … TD-018).
 
 ## Known gaps
 
-- Not run on a real Google Meet call (risk R1).
+- The README checklist has not been completed on a real call (risk R1). The
+  far end has been seen once, with a background on (2026-12-01).
+- The user's own tile shows the whole meme on Meet only because Meet copies
+  its track with `clone()` (TD-018, risk R10). A Meet update could change that;
+  the `[MemeCam] self-view diagnostic` line would show it.
 - Real microphone capture, real key presses and background-tab throttling are
   outside what the automated tests can exercise (TD-011).
 - Service-worker start-up latency on a key press is unmeasured (risk R5).
@@ -46,7 +69,8 @@ Recorded in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (TD-001 … TD-014)
 Ideas parked, not scheduled. See also "Later" in the plan.
 
 - Pressing the shortcut of the meme already on screen restores the camera.
-- Badge on the toolbar icon while a meme is on air.
+- Badge on the toolbar icon while a meme is on air: a confirmation that does
+  not depend on the call page's preview.
 - Countdown on the active meme tile.
 - Clean up image blobs whose meme no longer exists.
 - Keep a meme up across a camera switch.

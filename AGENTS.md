@@ -10,7 +10,8 @@ sees a track change.
 
 - **V1 (in progress)** — still images on Google Meet, nine shortcut slots,
   popup soundboard, local library. Built and tested automatically; **not yet
-  verified on a real Google Meet call**.
+  fully verified on a real Google Meet call** (first run 2026-12-01, see
+  `docs/PROGRESS.md`).
 - **V2 (later)** — animated sources (GIF, short video), more call sites.
 - **V3 (not planned)** — anything needing a network or an account.
 
@@ -64,6 +65,12 @@ The universal rules (`~/.claude/CLAUDE.md`) and the TypeScript canon
   no `eval`, no `innerHTML`, no workers, no network: the host's CSP applies.
   It must stay one synchronous classic script so the `getUserMedia` patch is in
   place at `document_start`.
+- **A meme is inserted at both stages** (TD-015, TD-017): always on the
+  camera stand-in, so the user's own tile shows it, and again on the relay of
+  the track the page sends when the page processes the camera itself, so
+  others get the whole meme. A preview `<video>` playing the sent track, or a
+  `clone()` of it, is pointed at the relay only while a meme is up (TD-016,
+  TD-018); never modify the page's `MediaStream` objects.
 - **Fail open, always.** Any error in the page script must leave the user with
   a working camera. Never let an exception escape into the call page.
 - **Nothing in the frame path may depend on a timer or
