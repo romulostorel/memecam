@@ -28,8 +28,7 @@ export async function installExamples(
       console.warn('[MemeCam] could not add an example', example.name, error);
     }
   }
-  // One write for all of them: the state is read and rewritten whole, so the
-  // fewer writes, the less room to lose a meme added at that very moment.
+  // One write for all of them, so the library shows them together.
   if (added.length > 0) {
     await updateState((state) => ({ ...state, memes: addExamples(state.memes, added) }));
   }

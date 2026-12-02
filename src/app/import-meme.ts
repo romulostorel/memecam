@@ -61,12 +61,7 @@ export async function storeImage(source: Blob): Promise<StoredImage | null> {
   }
 }
 
-/**
- * Adds a local image to the library.
- *
- * Call it for one file at a time: it updates the stored meme list, and two
- * concurrent updates would overwrite each other.
- */
+/** Adds a local image to the library. */
 export async function importMeme(file: File, fallbackName: string): Promise<void> {
   // Bytes before metadata: a failure in between leaves an unused blob,
   // never a meme without its image.

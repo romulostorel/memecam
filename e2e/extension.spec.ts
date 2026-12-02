@@ -115,6 +115,48 @@ test('a fresh install starts with the examples and leaves the keyed slots to the
   ).toHaveValue('1');
 });
 
+test('images chosen while others are still being added are all kept, each with its own slot', async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const library = await openLibrary(context, extensionId);
+  const names = await nameBoxes(library, serviceWorker);
+  await expect(names).toHaveCount(EXAMPLES.length);
+  const colours = ['#ff00ff', '#0000ff', '#00ff00'];
+
+  // Three separate choices in a row, each made before the one before it is
+  // stored. Playwright's own file chooser is too slow to make them overlap.
+  await library.getByTestId('file-input').evaluate(async (element, fills) => {
+    const input = element as HTMLInputElement;
+    const files = await Promise.all(
+      fills.map(async (fill, index) => {
+        const canvas = new OffscreenCanvas(640, 480);
+        const context = canvas.getContext('2d');
+        if (context === null) throw new Error('no canvas');
+        context.fillStyle = fill;
+        context.fillRect(0, 0, 640, 480);
+        const blob = await canvas.convertToBlob({ type: 'image/png' });
+        return new File([blob], `choice-${String(index + 1)}.png`, { type: 'image/png' });
+      }),
+    );
+    for (const file of files) {
+      const chosen = new DataTransfer();
+      chosen.items.add(file);
+      input.files = chosen.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }, colours);
+
+  await expect(names).toHaveCount(EXAMPLES.length + colours.length);
+  const slots = library.getByRole('combobox', { name: await message(serviceWorker, 'slotLabel') });
+  const values = await slots.evaluateAll((boxes) =>
+    boxes.map((box) => (box as HTMLSelectElement).value),
+  );
+  // They may finish in any order; what matters is that none took another's slot.
+  expect(values.filter((value) => value !== '').sort()).toEqual(['1', '2', '3']);
+});
+
 test('an example can be shown on a call straight away', async ({
   context,
   serviceWorker,
