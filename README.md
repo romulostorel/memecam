@@ -52,7 +52,10 @@ Meet tabs that were already open must be reloaded once.
 ## Use it
 
 1. Click the MemeCam icon → **Add images**. The library page opens; drop
-   images on it or choose files.
+   images on it or choose files. A fresh install already holds three examples
+   to try from the popup (a llama, Rodin's _The Thinker_, Munch's _The
+   Scream_); they have no shortcut, and you can delete them. Their sources and
+   licences are in [docs/CREDITS.md](docs/CREDITS.md).
 2. Each image takes the first free **shortcut** (1–9). Shortcuts 1–3 come with
    keys, the rest are yours to set:
 

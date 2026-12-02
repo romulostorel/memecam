@@ -29,6 +29,8 @@ Key docs:
   same reason. A structural decision gets a TD entry before it lands.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — contexts, pipeline, flows,
   code map.
+- [`docs/CREDITS.md`](docs/CREDITS.md) — source and licence of every picture
+  that ships in the package.
 
 ## Tech Stack
 
@@ -97,6 +99,10 @@ The universal rules (`~/.claude/CLAUDE.md`) and the TypeScript canon
 - The persisted state carries a `version`. Changing its shape means bumping
   `STATE_VERSION` and adding an upgrade step; released steps are never edited.
 - Import writes bytes before metadata; delete removes metadata before bytes.
+- A fresh install comes with three examples, added once and without a slot;
+  uploading one's own stays the way memes are added (owner, 2026-12-02,
+  TD-019). Only CC0 or public-domain pictures ship, each credited in
+  `docs/CREDITS.md`.
 
 ## Security (project-specific)
 

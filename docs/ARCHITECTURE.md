@@ -37,6 +37,7 @@ A Manifest V3 extension is several isolated programs. MemeCam uses four.
         │ service-worker.js     │           │ popup.html            │        │
         │ keyboard commands     │           │ library.html          │        │
         │ serves image bytes    │           │ React interface       │        │
+        │ examples on install   │           │                       │        │
         │ stateless             │           │                       │        │
         └───────────┬───────────┘           └─────────────┬─────────┘        │
                     │                                     │                  │
@@ -48,7 +49,7 @@ A Manifest V3 extension is several isolated programs. MemeCam uses four.
 | --------------------- | ----------------- | -------------------------------------- | ------------------------------------ |
 | Page script (MAIN)    | `src/page/`       | patch `getUserMedia`, process video    | call any `chrome.*` API              |
 | Content script        | `src/content/`    | use `chrome.storage`, `chrome.runtime` | touch the page's JavaScript objects  |
-| Service worker        | `src/background/` | receive commands, read IndexedDB       | keep state (Chrome stops it at will) |
+| Service worker        | `src/background/` | receive commands, use IndexedDB        | keep state (Chrome stops it at will) |
 | Popup / library pages | `src/ui/`         | everything an extension page can       | —                                    |
 
 The page script runs under the host page's Content Security Policy, so it uses
@@ -156,6 +157,12 @@ the popup talks to the tabs directly.
 `chrome.storage.local` → every context listening to storage sees the new meme
 (TD-006).
 
+**First install.** Chrome raises `runtime.onInstalled` (reason `install`) in
+the service worker → `installExamples` fetches each picture from
+`public/examples/`, normalises it like an upload (`storeImage`) and adds all of
+them in one state write, without slots (TD-019). Updates and restarts skip
+this.
+
 ## Code map and dependency rule
 
 ```
@@ -164,15 +171,15 @@ src/
                settings, persisted-state parsing. No browser, no chrome, no clock.
   protocol/    message shapes and validators shared between contexts; command names.
   storage/     chrome.storage.local (state, usage) and IndexedDB (image bytes).
-  app/         use cases for extension contexts: import, delete, talk to call tabs,
-               summarise what is on air.
+  app/         use cases for extension contexts: import, delete, install the
+               examples, talk to call tabs, summarise what is on air.
   page/        MAIN world entry and the video pipeline.
   content/     ISOLATED world entry: the bridge.
   background/  service worker entry.
   ui/          React interface, presenters, i18n wrapper, styles.
 e2e/           Playwright tests and the call-page harness.
 scripts/       build and icon generation.
-public/        manifest, locales, generated icons.
+public/        manifest, locales, generated icons, example memes (docs/CREDITS.md).
 ```
 
 Dependencies point inwards: `ui`, `page`, `content`, `background` → `app`,
@@ -183,13 +190,13 @@ reference `chrome`.
 
 ## State
 
-| What                             | Where                            | Written by          |
-| -------------------------------- | -------------------------------- | ------------------- |
-| Settings, meme list (versioned)  | `chrome.storage.local`           | popup, library page |
-| Usage counts                     | `chrome.storage.local`           | content scripts     |
-| Image and thumbnail blobs        | IndexedDB, extension origin      | library page        |
-| Playback, decoded images, tracks | memory of the page script        | page script         |
-| Key bindings                     | Chrome (`chrome://extensions/…`) | the user, in Chrome |
+| What                             | Where                            | Written by                                     |
+| -------------------------------- | -------------------------------- | ---------------------------------------------- |
+| Settings, meme list (versioned)  | `chrome.storage.local`           | popup, library page; service worker at install |
+| Usage counts                     | `chrome.storage.local`           | content scripts                                |
+| Image and thumbnail blobs        | IndexedDB, extension origin      | library page; service worker at install        |
+| Playback, decoded images, tracks | memory of the page script        | page script                                    |
+| Key bindings                     | Chrome (`chrome://extensions/…`) | the user, in Chrome                            |
 
 Everything read from storage or from a message is validated before use
 (`parseState`, `parseToPage`, `parseTabCommand`, …). The service worker keeps

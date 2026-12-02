@@ -18,6 +18,9 @@ Phases are defined in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
   command slots. Full flow automated from library page to far end.
 - **Phase 4 — Hardening and documentation** (2026-12-01). README with the
   manual Meet checklist, architecture, decisions TD-001 … TD-014, risks.
+- **Examples on install** (2026-12-02, owner's request). Three CC0 or
+  public-domain memes, chosen by the owner from a researched shortlist of 22,
+  are added once at install without slots (TD-019, `docs/CREDITS.md`).
 
 ## In progress
 
@@ -50,7 +53,7 @@ Phases are defined in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 ## Decisions
 
-Recorded in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (TD-001 … TD-018).
+Recorded in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (TD-001 … TD-019).
 
 ## Known gaps
 
