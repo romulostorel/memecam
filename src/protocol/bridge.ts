@@ -5,8 +5,10 @@
  * APIs; the content script (ISOLATED world) has the extension APIs but cannot
  * touch the page's getUserMedia. They share only `window.postMessage`.
  *
- * Trust: the page itself can read and forge these messages. That grants it
- * nothing it does not already have (it owns the stream it asked for), but the
+ * Trust: the page itself can read and forge these messages, and so can the
+ * content scripts of other extensions running on it. Reading them gives it the
+ * images sent to the page script, memes never put on air included (TD-022);
+ * the rest it already controls, as it owns the stream it asked for. The
  * content script must treat everything it receives here as untrusted input.
  */
 

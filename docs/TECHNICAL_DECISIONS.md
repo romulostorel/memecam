@@ -131,7 +131,7 @@ checklist was completed on one (2026-12-02, see [Open risks](#open-risks)).
 
 ## TD-005 — Two content scripts bridged by `window.postMessage`
 
-- **Status:** Accepted · **Date:** 2026-12-01
+- **Status:** Accepted; its trust assessment is corrected by TD-022 · **Date:** 2026-12-01
 - **Context:** The pipeline must live in the MAIN world (TD-001), which has no
   extension APIs; storage, commands and the popup are only reachable from the
   ISOLATED world.
@@ -534,6 +534,50 @@ checklist was completed on one (2026-12-02, see [Open risks](#open-risks)).
   - Every release needs a version bump in the manifest; a tag that disagrees
     with it fails before anything is published.
 
+## TD-022 — The call page can read the images sent to it; only a tab in a call gets them
+
+- **Status:** Accepted · **Date:** 2026-12-02
+- **Context:** TD-005 held that the page gains nothing by reading the bridge,
+  since it owns the stream it requested. A review on 2026-12-02 showed this is
+  wrong for images. Once a camera is live, the content script sends the page
+  script up to 12 images (TD-010), memes never put on air included, and
+  `window.postMessage` delivers them to every listener on the page: the page's
+  own scripts and the content scripts of any other extension allowed on the
+  site. A page script that forges a `status` reporting a live camera gets the
+  same images with no camera at all. **Measured** with a throwaway probe
+  against the end-to-end harness: a listener in the page received the full
+  bytes of the three example images after one forged status. Separately, a
+  show request reached every call tab, so a Meet tab with no call was sent the
+  image, kept it, and counted a use.
+- **Decision:** Accept that the page can read what is sent to its page script:
+  the page script has to decode an image in the page's world to draw it, and
+  the page can reach anything there. Disclose it in `PRIVACY.md`, the README
+  and the library page. Send images only to a tab in a call: the content
+  script ignores a show request while its tab reports no live camera, as the
+  page script already did (TD-014). Preloading stays as TD-010 decided.
+- **Alternatives:**
+  - _Preload only memes on a shortcut slot._ Fewer images exposed, but a click
+    in the popup on any other meme waits for its image to be fetched and
+    decoded. Not chosen for now.
+  - _A private channel._ Hand a `MessagePort` between the two content scripts
+    at `document_start`, before any page script runs, and keep the native
+    `createImageBitmap`, `OffscreenCanvas` and `VideoFrame` from that moment.
+    It would hide memes not on air from the page's scripts. Whether a port can
+    be handed across worlds that way is untested, and it adds a handshake to a
+    script that must stay synchronous. Not built.
+- **Consequences:**
+  - While a camera is live in a Meet tab, Google Meet's code and other
+    extensions allowed on `meet.google.com` can read the images prepared in
+    it. MemeCam sends them nowhere. Meme names, slots and usage counts never
+    cross the bridge; of the settings, only the on/off switch and the display
+    duration do.
+  - A page can still forge a live camera and receive the preload, as a status
+    from the page's world cannot be authenticated; it gets no more than it
+    would with its camera on.
+  - **Measured (e2e):** a show request leaves a Meet tab without a camera
+    untouched and counts one use; that tab gets its images once its camera
+    starts.
+
 ---
 
 ## Open risks
@@ -551,3 +595,4 @@ checklist was completed on one (2026-12-02, see [Open risks](#open-risks)).
 | R9  | Image re-encoding at import uses the browser's WebP encoder at quality 0.9; fine detail in very large images is reduced to fit 1280×720.                                                                                  | Intentional (TD-006).                                                                                                                                            |
 | R10 | With a page effect on, the user's tile shows the whole meme only if it plays a `clone()` of the sent track (TD-018); otherwise the cut-out version (TD-017). Confirmed as a clone on Meet (2026-12-02).                   | If a Meet update changes it, the diagnostic line says which (`copy of sent` or `other`).                                                                         |
 | R11 | The relay changes the track id in the SDP and adds prototype patches to the page (TD-015).                                                                                                                                | Fail-open wrappers. No problem reported in the Meet runs so far (2026-12-01, 2026-12-02).                                                                        |
+| R12 | Scripts of the call page, and other extensions allowed on `meet.google.com`, can read the images sent to a call tab, memes never put on air included (TD-022).                                                            | Accepted and disclosed in `PRIVACY.md`. Images go only to a tab with a live camera. A private channel is noted in TD-022, not built.                             |
