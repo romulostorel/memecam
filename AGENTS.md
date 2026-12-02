@@ -56,6 +56,10 @@ Key docs:
   `npx playwright install chromium --no-shell`.
 - `npm run dev` — rebuild on change (reload the extension and the call tab).
 - `npm run icons` — regenerate `public/icons/` from `assets/icon.svg`.
+- `npm run package` — build, then zip `dist/` into `memecam-<version>.zip`.
+- Releases: raise `version` in `public/manifest.json`, push a `vX.Y.Z` tag;
+  `.github/workflows/release.yml` checks it and attaches the zip to a GitHub
+  release. Uploading to the Chrome Web Store stays manual (TD-021).
 
 ## Conventions
 

@@ -84,6 +84,7 @@ line; please send it along with the report.
 | `npm run test:e2e`  | Build, then end-to-end tests (Playwright)         |
 | `npm run ci`        | Typecheck, lint, unit tests, build                |
 | `npm run icons`     | Regenerate `public/icons/` from `assets/icon.svg` |
+| `npm run package`   | Build, then zip `dist/` for the Chrome Web Store  |
 
 The end-to-end tests need Playwright's browser once:
 
@@ -106,6 +107,22 @@ never touch the network: requests to `meet.google.com` are answered with
 
 These are checked by hand on a real call with
 [docs/MEET_CHECKLIST.md](docs/MEET_CHECKLIST.md).
+
+### Continuous integration and releases
+
+Every push to `main` and every pull request runs `npm run ci` and the
+end-to-end suite on GitHub Actions.
+
+To release:
+
+1. Raise `version` in `public/manifest.json`; the store only accepts a higher
+   version than the one it has.
+2. Commit, then tag and push: `git tag v0.2.0 && git push origin main v0.2.0`.
+3. The release workflow runs every check on that commit and publishes a GitHub
+   release with `memecam-0.2.0.zip`. It fails if the tag and the manifest
+   disagree.
+4. Upload the zip in the Chrome Web Store Developer Dashboard and submit it for
+   review.
 
 ## Privacy and permissions
 

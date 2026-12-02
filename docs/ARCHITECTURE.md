@@ -178,7 +178,8 @@ src/
   background/  service worker entry.
   ui/          React interface, presenters, i18n wrapper, styles.
 e2e/           Playwright tests and the call-page harness.
-scripts/       build and icon generation.
+scripts/       build, icon generation, store zip.
+.github/       CI and release workflows (TD-021).
 public/        manifest, locales, generated icons, example memes (docs/CREDITS.md).
 ```
 

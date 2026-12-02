@@ -51,18 +51,20 @@ Phases are defined in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 - **Publishing on the Chrome Web Store** (owner's request, 2026-12-02).
   - Developer account registered (owner).
   - English is the default locale (TD-020).
-  - Privacy policy written in `PRIVACY.md`; it needs a public address for the
-    store listing.
+  - Privacy policy written in `PRIVACY.md` and public with the repository at
+    <https://github.com/romulostorel/memecam/blob/main/PRIVACY.md>.
+  - CI on GitHub Actions for every push and pull request; a version tag
+    publishes a GitHub release with the store zip (TD-021).
 
 ## Next
 
 - Store listing text in English and Portuguese, privacy-tab answers (single
-  purpose, permission justifications), screenshots and the 440×280 promo tile,
-  and a zip of `dist/` to upload. The owner uploads and submits.
+  purpose, permission justifications), screenshots and the 440×280 promo tile.
+  The owner uploads the zip and submits.
 
 ## Decisions
 
-Recorded in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (TD-001 … TD-020).
+Recorded in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (TD-001 … TD-021).
 
 ## Known gaps
 

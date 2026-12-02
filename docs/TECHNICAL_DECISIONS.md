@@ -506,6 +506,34 @@ checklist was completed on one (2026-12-02, see [Open risks](#open-risks)).
   - Names given at install, the examples' included, still follow the browser's
     language at that moment.
 
+## TD-021 — CI on GitHub Actions; releases built from version tags
+
+- **Status:** Accepted · **Date:** 2026-12-02
+- **Context:** The repository became public on GitHub (2026-12-02) and the
+  extension is heading for the Chrome Web Store. Until then every check ran
+  only on the developer's machine, and the zip for the store had no recipe.
+- **Decision:** `.github/workflows/ci.yml` runs `npm run ci` and the end-to-end
+  suite on every push to `main` and every pull request, on Ubuntu with Node 22.
+  Pushing a `vX.Y.Z` tag runs the same workflow on that commit, checks the tag
+  against the manifest version, and publishes a GitHub release carrying
+  `memecam-X.Y.Z.zip` from `npm run package`. Uploading to the store stays a
+  manual step in the Developer Dashboard. Only GitHub's own actions are used,
+  pinned to commit SHAs; the release is made with the runner's `gh`.
+- **Alternatives:**
+  - _Upload and submit to the store from the workflow_ (Chrome Web Store API v2
+    with a service account). Deferred: the listing and privacy answers are
+    filled in the dashboard, so the first submission happens there anyway; it
+    needs a Google Cloud service account whose key lives in a repository
+    secret; and publishing stays an explicit act of the owner (AGENTS.md).
+  - _Third-party release or store-upload actions._ More outside code running
+    with write access to the repository, for what `gh` already does.
+- **Consequences:**
+  - The end-to-end suite now runs on Linux as well as macOS.
+  - Pinned SHAs do not move by themselves: bump them when GitHub releases a
+    new version of an action.
+  - Every release needs a version bump in the manifest; a tag that disagrees
+    with it fails before anything is published.
+
 ---
 
 ## Open risks

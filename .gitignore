@@ -8,3 +8,6 @@ playwright-report/
 # Chrome "Pack extension" output; the .pem is a private signing key
 *.crx
 *.pem
+
+# `npm run package` output, uploaded to the Chrome Web Store
+memecam-*.zip
