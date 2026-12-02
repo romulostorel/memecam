@@ -10,7 +10,7 @@ sees a track change.
 
 - **V1 (in progress)** — still images on Google Meet, nine shortcut slots,
   popup soundboard, local library. Built, tested automatically, and verified
-  on a real Google Meet call with the README checklist (owner with a second
+  on a real Google Meet call with the Meet checklist (owner with a second
   participant, 2026-12-02). Being prepared for the Chrome Web Store.
 - **V2 (later)** — animated sources (GIF, short video), more call sites.
 - **V3 (not planned)** — anything needing a network or an account.
@@ -31,6 +31,8 @@ Key docs:
   code map.
 - [`docs/CREDITS.md`](docs/CREDITS.md) — source and licence of every picture
   that ships in the package.
+- [`docs/MEET_CHECKLIST.md`](docs/MEET_CHECKLIST.md) — the manual test on a
+  real Google Meet call, run before each release.
 - [`PRIVACY.md`](PRIVACY.md) — the privacy policy linked from the store
   listing, in English and Portuguese.
 
@@ -133,7 +135,7 @@ The universal rules (`~/.claude/CLAUDE.md`) and the TypeScript canon
   ends with a green `npm run ci`, a passing `npm run test:e2e` and at least one
   commit; update `docs/PROGRESS.md` before moving on.
 - **Never claim Google Meet compatibility from the automated tests.** They run
-  against a local harness page. Only the manual checklist in the README, run
+  against a local harness page. Only the manual checklist in `docs/MEET_CHECKLIST.md`, run
   by a person on a real call, can establish it.
 - Do not log in to Google, create meetings or join calls on the user's behalf.
 - Ask before: adding a permission or host pattern, adding a dependency,

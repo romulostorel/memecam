@@ -235,6 +235,6 @@ nothing in memory.
 | ---------- | ---------- | ------------------------------------------------------------------------------------------- |
 | Unit       | Vitest     | domain rules, message validators, presenters, the page controller, locale and manifest sync |
 | End-to-end | Playwright | the built extension in Chrome for Testing: pipeline through a WebRTC loopback, full UI flow |
-| Manual     | a person   | a real Google Meet call (README checklist)                                                  |
+| Manual     | a person   | a real Google Meet call ([checklist](MEET_CHECKLIST.md))                                    |
 
 What the end-to-end level can and cannot claim is spelled out in TD-011.

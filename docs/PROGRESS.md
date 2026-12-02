@@ -67,7 +67,7 @@ Recorded in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (TD-001 … TD-020)
 ## Known gaps
 
 - Google Meet behaviour is known only from manual runs (risk R1); rerun the
-  README checklist before each release.
+  [Meet checklist](MEET_CHECKLIST.md) before each release.
 - The user's own tile shows the whole meme on Meet only because Meet copies
   its track with `clone()` (TD-018, risk R10). A Meet update could change that;
   the `[MemeCam] self-view diagnostic` line would show it.

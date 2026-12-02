@@ -82,8 +82,8 @@ written.
 
 ## Phase 5 — Validation on a real call (needs a person)
 
-Run the manual checklist in the README on a real Google Meet call with a second
-participant. This cannot be automated and nothing before it proves Meet
+Run the manual checklist ([MEET_CHECKLIST.md](MEET_CHECKLIST.md)) on a real
+Google Meet call with a second participant. This cannot be automated and nothing before it proves Meet
 compatibility.
 
 **Done when:** every checklist item is ticked, or each failure has an entry in
