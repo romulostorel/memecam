@@ -223,6 +223,48 @@ test('keyboard commands show the meme of a slot and restore the camera', async (
   await expect.poll(() => farEnd(call)).toBe('camera');
 });
 
+test('a meme request sends the image only to the call tab whose camera is live', async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const library = await openLibrary(context, extensionId);
+  await addImage(library, 'pink.png', '#ff00ff');
+  await expect(
+    library.getByRole('button', { name: await message(serviceWorker, 'showMeme', 'pink') }),
+  ).toBeVisible();
+  const call = await startCall(context);
+  // A second Meet tab without a camera, such as a landing page left open.
+  const idle = await context.newPage();
+  await idle.goto(CALL_URL);
+
+  // What the service worker does on a key press, waiting until every call tab has answered.
+  await serviceWorker.evaluate(async () => {
+    const tabs = await chrome.tabs.query({ url: 'https://meet.google.com/*' });
+    await Promise.all(
+      tabs.flatMap((tab) =>
+        tab.id === undefined
+          ? []
+          : [chrome.tabs.sendMessage(tab.id, { type: 'memecam/show-slot', slot: 1 })],
+      ),
+    );
+  });
+
+  await expect.poll(() => farEnd(call)).toBe('magenta');
+  expect(await idle.evaluate(() => window.harness.imagesReceived)).toEqual([]);
+  const usage = await serviceWorker.evaluate(async () => {
+    const stored = await chrome.storage.local.get('memecam.usage');
+    return stored['memecam.usage'] as Record<string, number> | undefined;
+  });
+  expect(Object.values(usage ?? {})).toEqual([1]);
+
+  // Once its camera is live, that tab gets its images like any call.
+  await idle.evaluate(() => window.harness.start());
+  await expect
+    .poll(() => idle.evaluate(() => window.harness.imagesReceived.length))
+    .toBeGreaterThan(0);
+});
+
 test('renaming, moving and deleting a meme on the library page', async ({
   context,
   serviceWorker,

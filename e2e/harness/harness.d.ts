@@ -29,6 +29,8 @@ interface Harness {
     renegotiations: number;
   };
   statuses: HarnessStatus[];
+  /** Ids of the images posted to the page script, as a script of the page itself sees them. */
+  imagesReceived: string[];
   start(options?: {
     audio?: boolean;
     video?: MediaTrackConstraints | boolean;

@@ -99,6 +99,10 @@ function applyState(next: PersistedState): void {
 
 async function show(memeId: string): Promise<void> {
   if (!state.settings.enabled || !state.memes.some((meme) => meme.id === memeId)) return;
+  // Every call tab gets the request. Without a live camera the page script
+  // would ignore it (TD-014), and the image sent for it would stay in a tab
+  // that is not in a call, readable by the page (TD-022).
+  if (status === null || status.liveTracks === 0) return;
   requested = memeId;
   if (!(await ensureSent(memeId))) return;
   post({ type: 'show', id: memeId, durationMs: autoRestoreMs(state.settings) });

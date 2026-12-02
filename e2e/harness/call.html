@@ -20,10 +20,15 @@
       'use strict';
       (() => {
         const statuses = [];
+        // The page can read the bridge too: what it sees is part of what is tested.
+        const imagesReceived = [];
         window.addEventListener('message', (event) => {
           const data = event.data;
           if (data?.channel === 'memecam:to-extension' && data.message?.type === 'status') {
             statuses.push({ ...data.message.status, at: performance.now() });
+          }
+          if (data?.channel === 'memecam:to-page' && data.message?.type === 'load') {
+            imagesReceived.push(data.message.id);
           }
         });
 
@@ -192,7 +197,17 @@
           send({ type: 'load', id, bytes, mimeType: 'image/png' }, [bytes]);
         }
 
-        window.harness = { call, statuses, start, setEffect, pixel, audioFlow, send, load };
+        window.harness = {
+          call,
+          statuses,
+          imagesReceived,
+          start,
+          setEffect,
+          pixel,
+          audioFlow,
+          send,
+          load,
+        };
       })();
     </script>
   </body>
