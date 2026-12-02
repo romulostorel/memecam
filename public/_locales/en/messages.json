@@ -88,5 +88,5 @@
   "mirrorNote": {
     "message": "Your own preview in the call is mirrored. Everyone else sees the meme the right way round."
   },
-  "privacyNote": { "message": "Images never leave this device." }
+  "privacyNote": { "message": "Images are stored only in this browser. MemeCam has no server." }
 }
