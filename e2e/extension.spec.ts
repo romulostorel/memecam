@@ -291,6 +291,17 @@ test('renaming, moving and deleting a meme on the library page', async ({
   await card
     .getByRole('combobox', { name: await message(serviceWorker, 'slotLabel') })
     .selectOption('7');
+  // The key finds the meme only once the new slot is saved, a moment after
+  // the choice; a person never presses it that fast.
+  await expect
+    .poll(() =>
+      serviceWorker.evaluate(async () => {
+        const stored = await chrome.storage.local.get('memecam.state');
+        const state = stored['memecam.state'] as { memes: { name: string; slot?: number }[] };
+        return state.memes.find((meme) => meme.name === 'This is fine')?.slot;
+      }),
+    )
+    .toBe(7);
   await serviceWorker.evaluate(() => {
     const event = chrome.commands.onCommand as unknown as { dispatch(name: string): void };
     event.dispatch('meme-slot-7');
