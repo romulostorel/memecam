@@ -7,21 +7,6 @@ Other participants see the meme as your actual video; they install nothing.
 Your microphone keeps working, the call is not renegotiated, and after a few
 seconds your camera comes back by itself.
 
-## Status
-
-MVP, being prepared for the Chrome Web Store.
-
-- **Verified automatically** (Chrome for Testing 159, macOS): the built
-  extension, loaded into a real browser, replaces the camera with an image and
-  restores it on the same video track. The check is made at the receiving end
-  of a real WebRTC connection, not on a local preview.
-- **Verified on Google Meet** by a person: the
-  [checklist](#testing-on-a-google-meet-call) below was completed on a real
-  call with a second participant (2026-12-02). An earlier run (2026-12-01)
-  found that a Meet virtual background cut the meme out; that is fixed.
-- **Scope:** still images on Google Meet. GIF and video playback are not
-  built; an animated file contributes its first frame.
-
 ## Requirements
 
 - Node.js 22.12 or newer
