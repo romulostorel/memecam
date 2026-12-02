@@ -9,17 +9,16 @@ seconds your camera comes back by itself.
 
 ## Status
 
-MVP, in its first rounds on real calls.
+MVP, being prepared for the Chrome Web Store.
 
 - **Verified automatically** (Chrome for Testing 159, macOS): the built
   extension, loaded into a real browser, replaces the camera with an image and
   restores it on the same video track. The check is made at the receiving end
   of a real WebRTC connection, not on a local preview.
-- **Partly verified on Google Meet:** a first real call (2026-12-01) showed the
-  camera interception and the meme working, and exposed that a Meet virtual
-  background cut the meme out. That is fixed in the code and reproduced in the
-  automated tests, but the fix has not been rerun on Meet. The
-  [checklist](#testing-on-a-google-meet-call) below is still to be completed.
+- **Verified on Google Meet** by a person: the
+  [checklist](#testing-on-a-google-meet-call) below was completed on a real
+  call with a second participant (2026-12-02). An earlier run (2026-12-01)
+  found that a Meet virtual background cut the meme out; that is fixed.
 - **Scope:** still images on Google Meet. GIF and video playback are not
   built; an animated file contributes its first frame.
 

@@ -18,13 +18,9 @@ Phases are defined in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
   command slots. Full flow automated from library page to far end.
 - **Phase 4 — Hardening and documentation** (2026-12-01). README with the
   manual Meet checklist, architecture, decisions TD-001 … TD-014, risks.
-- **Examples on install** (2026-12-02, owner's request). Three CC0 or
-  public-domain memes, chosen by the owner from a researched shortlist of 22,
-  are added once at install without slots (TD-019, `docs/CREDITS.md`).
-
-## In progress
-
-- **Phase 5 — Validation on a real Google Meet call.**
+- **Phase 5 — Validation on a real Google Meet call** (2026-12-02). The README
+  checklist was completed by the owner with a second participant; no failing
+  step was reported. How it got there:
   - 2026-12-01, first run by the project owner: the extension loads, the camera
     is intercepted and a meme is shown. **Failed with a Meet virtual
     background:** Meet cut the meme out and composited it over the background.
@@ -45,25 +41,39 @@ Phases are defined in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
     the tile should show the whole meme. **Not yet run on Meet.**
   - 2026-12-02, third run on Meet by the owner, background on: **the user's
     own tile shows the whole meme** (TD-018 confirmed).
+  - 2026-12-02: checklist completed by the owner with a second participant.
+- **Examples on install** (2026-12-02, owner's request). Three CC0 or
+  public-domain memes, chosen by the owner from a researched shortlist of 22,
+  are added once at install without slots (TD-019, `docs/CREDITS.md`).
+
+## In progress
+
+- **Publishing on the Chrome Web Store** (owner's request, 2026-12-02).
+  - Developer account registered (owner).
+  - English is the default locale (TD-020).
+  - Privacy policy written in `PRIVACY.md`; it needs a public address for the
+    store listing.
 
 ## Next
 
-- Complete the README checklist with a second participant and record any
-  failing step here.
+- Store listing text in English and Portuguese, privacy-tab answers (single
+  purpose, permission justifications), screenshots and the 440×280 promo tile,
+  and a zip of `dist/` to upload. The owner uploads and submits.
 
 ## Decisions
 
-Recorded in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (TD-001 … TD-019).
+Recorded in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (TD-001 … TD-020).
 
 ## Known gaps
 
-- The README checklist has not been completed on a real call (risk R1). The
-  far end has been seen once, with a background on (2026-12-01).
+- Google Meet behaviour is known only from manual runs (risk R1); rerun the
+  README checklist before each release.
 - The user's own tile shows the whole meme on Meet only because Meet copies
   its track with `clone()` (TD-018, risk R10). A Meet update could change that;
   the `[MemeCam] self-view diagnostic` line would show it.
 - Real microphone capture, real key presses and background-tab throttling are
-  outside what the automated tests can exercise (TD-011).
+  outside what the automated tests can exercise (TD-011); the checklist run of
+  2026-12-02 covered them by hand.
 - Service-worker start-up latency on a key press is unmeasured (risk R5).
 - The assumption that a file dialog closes the popup (TD-009) was not tested.
 

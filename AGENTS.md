@@ -9,9 +9,9 @@ routed through a stand-in track whose frames can be swapped, so the call never
 sees a track change.
 
 - **V1 (in progress)** — still images on Google Meet, nine shortcut slots,
-  popup soundboard, local library. Built and tested automatically; **not yet
-  fully verified on a real Google Meet call** (first run 2026-12-01, see
-  `docs/PROGRESS.md`).
+  popup soundboard, local library. Built, tested automatically, and verified
+  on a real Google Meet call with the README checklist (owner with a second
+  participant, 2026-12-02). Being prepared for the Chrome Web Store.
 - **V2 (later)** — animated sources (GIF, short video), more call sites.
 - **V3 (not planned)** — anything needing a network or an account.
 
