@@ -4,3 +4,7 @@ test-results/
 playwright-report/
 *.log
 .DS_Store
+
+# Chrome "Pack extension" output; the .pem is a private signing key
+*.crx
+*.pem
