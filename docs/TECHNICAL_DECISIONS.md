@@ -441,6 +441,49 @@ Meet call yet; see [Open risks](#open-risks).
   - One more prototype method is patched in the page. The wrapper calls the
     native `clone` and only records the pair.
 
+## TD-019 — Ship three public-domain examples, added once at install
+
+- **Status:** Accepted · **Date:** 2026-12-02
+- **Context:** A fresh install had an empty library, so nothing could be tried
+  before uploading. The owner asked for a few memes inside the extension, but
+  wants uploading one's own to remain the way memes are added (owner,
+  2026-12-02). Well-known memes belong to someone (a studio's character, an
+  unknown photographer's picture), and shipping them means distributing them.
+- **Decision:** Three CC0 or public-domain pictures ship in `public/examples/`
+  (`src/app/examples.ts`): a llama photograph, Rodin's _The Thinker_ and
+  Munch's _The Scream_, picked by the owner from a researched shortlist of 22.
+  On `runtime.onInstalled` with reason `install`, the service worker runs them
+  through the same normalisation as an upload (`storeImage`) and adds them in
+  one state write (`installExamples`), named in the browser's language at that
+  moment. They take no shortcut slot (`addExamples`). Sources and licences are
+  in `docs/CREDITS.md`; a unit test fails if an example lacks its file, its
+  name in either locale, or its credit.
+- **Alternatives:**
+  - _Give the examples slots 1–3._ The default keys would work at once, but
+    the user's first upload would land on slot 4, which has no key.
+  - _Ship nine, one per slot._ Same problem, for every slot.
+  - _Pre-encode WebP files at build time._ Saves a decode at install, but adds
+    a build step and a second path that could drift from the import pipeline.
+  - _Add them the first time the popup opens, tracked by a flag in the state._
+    Needs a state-shape change for nothing: `onInstalled` already fires once
+    per install.
+- **Consequences:**
+  - **Measured (e2e):** a fresh install lists the three examples, in the
+    browser's language and without slots; the first upload gets slot 1; an
+    example can be shown on a call.
+  - An update or a browser restart never adds them again, so a deleted example
+    stays deleted. Reinstalling adds them again, as uninstalling wipes the
+    library anyway.
+  - The package grows by about 560 KB.
+  - The install rewrites the stored state once, a moment after the extension
+    starts; an upload made in that same moment could be lost. The end-to-end
+    tests wait for the install for this reason.
+  - Names are fixed at install, like any meme name: changing the browser's
+    language later does not rename them.
+  - _The Scream_ relies on PD-Art (a faithful photo of a public-domain
+    painting), free in the US and the EU; Brazilian law has no specific rule.
+    The other two were released as CC0 by the museum and the photographer.
+
 ---
 
 ## Open risks

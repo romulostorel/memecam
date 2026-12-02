@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addExamples,
   addMeme,
   assignSlot,
   bumpUsage,
@@ -37,6 +38,24 @@ describe('addMeme', () => {
     const full: Library = SLOTS.map((slot) => meme(`m${String(slot)}`, slot));
 
     expect(addMeme(full, meme('extra')).at(-1)).toMatchObject({ id: 'extra', slot: null });
+  });
+});
+
+describe('addExamples', () => {
+  it('adds the examples after the existing memes, without a slot', () => {
+    const library = addExamples([meme('mine', 4)], [meme('llama'), meme('thinker')]);
+
+    expect(library.map(({ id, slot }) => ({ id, slot }))).toEqual([
+      { id: 'mine', slot: 4 },
+      { id: 'llama', slot: null },
+      { id: 'thinker', slot: null },
+    ]);
+  });
+
+  it('leaves slot 1 for the first meme the user adds', () => {
+    const withExamples = addExamples([], [meme('llama'), meme('thinker'), meme('scream')]);
+
+    expect(addMeme(withExamples, meme('mine')).at(-1)).toMatchObject({ id: 'mine', slot: 1 });
   });
 });
 

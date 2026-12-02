@@ -65,6 +65,9 @@
     "placeholders": { "name": { "content": "$1" } }
   },
   "defaultMemeName": { "message": "Meme" },
+  "exampleJudging": { "message": "Julgando" },
+  "exampleThinking": { "message": "Pensando…" },
+  "exampleHelp": { "message": "Socorro" },
 
   "nameLabel": { "message": "Nome" },
   "slotLabel": { "message": "Atalho" },

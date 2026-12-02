@@ -28,19 +28,24 @@ function encode(bitmap: ImageBitmap, size: Size, quality: number): Promise<Blob>
   return canvas.convertToBlob({ type: 'image/webp', quality });
 }
 
+/** An image normalised the way every meme is stored, with its bytes already in the media store. */
+export interface StoredImage {
+  readonly id: string;
+  readonly size: Size;
+}
+
 /**
- * Adds a local image to the library. Animated files contribute their first
- * frame only.
+ * Decodes an image, scales it down to what a call can use, and stores it with
+ * its thumbnail. Animated files contribute their first frame only.
  *
- * Call it for one file at a time: it updates the stored meme list, and two
- * concurrent updates would overwrite each other.
+ * @returns `null` if the bytes are not an image this browser can decode.
  */
-export async function importMeme(file: File, fallbackName: string): Promise<void> {
+export async function storeImage(source: Blob): Promise<StoredImage | null> {
   let bitmap: ImageBitmap;
   try {
-    bitmap = await createImageBitmap(file);
+    bitmap = await createImageBitmap(source);
   } catch {
-    throw new UnreadableImageError(file.name);
+    return null;
   }
   try {
     const size = fitWithin({ width: bitmap.width, height: bitmap.height }, MAX_IMAGE_SIZE);
@@ -49,20 +54,32 @@ export async function importMeme(file: File, fallbackName: string): Promise<void
       encode(bitmap, fitWithin(size, THUMBNAIL_SIZE), 0.8),
     ]);
     const id = crypto.randomUUID();
-    // Bytes before metadata: a failure in between leaves an unused blob,
-    // never a meme without its image.
     await putMedia({ id, image, thumbnail });
-    await updateState((state) => ({
-      ...state,
-      memes: addMeme(state.memes, {
-        id,
-        name: nameFromFileName(file.name, fallbackName),
-        createdAt: Date.now(),
-        width: size.width,
-        height: size.height,
-      }),
-    }));
+    return { id, size };
   } finally {
     bitmap.close();
   }
+}
+
+/**
+ * Adds a local image to the library.
+ *
+ * Call it for one file at a time: it updates the stored meme list, and two
+ * concurrent updates would overwrite each other.
+ */
+export async function importMeme(file: File, fallbackName: string): Promise<void> {
+  // Bytes before metadata: a failure in between leaves an unused blob,
+  // never a meme without its image.
+  const stored = await storeImage(file);
+  if (stored === null) throw new UnreadableImageError(file.name);
+  await updateState((state) => ({
+    ...state,
+    memes: addMeme(state.memes, {
+      id: stored.id,
+      name: nameFromFileName(file.name, fallbackName),
+      createdAt: Date.now(),
+      width: stored.size.width,
+      height: stored.size.height,
+    }),
+  }));
 }

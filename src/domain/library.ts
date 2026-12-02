@@ -52,6 +52,14 @@ export function addMeme(library: Library, meme: Omit<Meme, 'slot'>): Library {
   return [...library, { ...meme, slot: firstFreeSlot(library) }];
 }
 
+/**
+ * The examples that come with the extension join without a slot, so the
+ * user's own first uploads still get the slots that have default keys.
+ */
+export function addExamples(library: Library, examples: readonly Omit<Meme, 'slot'>[]): Library {
+  return [...library, ...examples.map((example) => ({ ...example, slot: null }))];
+}
+
 /** A blank name is not a rename: the library comes back unchanged. */
 export function renameMeme(library: Library, id: string, rawName: string): Library {
   const name = normaliseName(rawName);

@@ -4,10 +4,12 @@ import { join, resolve } from 'node:path';
 import {
   test as base,
   chromium,
+  expect,
   type BrowserContext,
   type Page,
   type Worker,
 } from '@playwright/test';
+import { EXAMPLES } from '../src/app/examples';
 
 const root = resolve(import.meta.dirname, '..');
 const extensionPath = join(root, 'dist');
@@ -70,6 +72,23 @@ export async function serviceWorkerOf(context: BrowserContext): Promise<Worker> 
   return running ?? (await context.waitForEvent('serviceworker'));
 }
 
+/**
+ * Waits until a fresh install has added its examples. Until then the install
+ * may rewrite the stored state, and a test that adds a meme or writes the
+ * state itself could see its change overwritten.
+ */
+export async function examplesInstalled(worker: Worker): Promise<void> {
+  await expect
+    .poll(() =>
+      worker.evaluate(async () => {
+        const stored = await chrome.storage.local.get('memecam.state');
+        const state = stored['memecam.state'] as { memes?: unknown[] } | undefined;
+        return state?.memes?.length ?? 0;
+      }),
+    )
+    .toBe(EXAMPLES.length);
+}
+
 export const test = base.extend<Fixtures>({
   // eslint-disable-next-line no-empty-pattern -- Playwright requires destructuring here
   context: async ({}, use) => {
@@ -81,7 +100,9 @@ export const test = base.extend<Fixtures>({
   },
 
   serviceWorker: async ({ context }, use) => {
-    await use(await serviceWorkerOf(context));
+    const worker = await serviceWorkerOf(context);
+    await examplesInstalled(worker);
+    await use(worker);
   },
 
   extensionId: async ({ serviceWorker }, use) => {
@@ -97,4 +118,4 @@ export const test = base.extend<Fixtures>({
   },
 });
 
-export { expect } from '@playwright/test';
+export { expect };

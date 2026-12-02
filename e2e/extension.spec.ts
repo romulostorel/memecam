@@ -8,8 +8,16 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { BrowserContext, Page, Worker } from '@playwright/test';
-import { CALL_URL, expect, launchWithExtension, serviceWorkerOf, test } from './fixtures';
+import type { BrowserContext, Locator, Page, Worker } from '@playwright/test';
+import { EXAMPLES } from '../src/app/examples';
+import {
+  CALL_URL,
+  examplesInstalled,
+  expect,
+  launchWithExtension,
+  serviceWorkerOf,
+  test,
+} from './fixtures';
 
 type Colour = 'no-video' | 'magenta' | 'blue' | 'camera';
 
@@ -76,6 +84,59 @@ async function openPopup(context: BrowserContext, extensionId: string): Promise<
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   return popup;
 }
+
+/** The name box of every meme on the library page, in the order shown. */
+async function nameBoxes(library: Page, worker: Worker): Promise<Locator> {
+  return library.getByRole('textbox', { name: await message(worker, 'nameLabel') });
+}
+
+test('a fresh install starts with the examples and leaves the keyed slots to the user', async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const library = await openLibrary(context, extensionId);
+  const names = await nameBoxes(library, serviceWorker);
+  await expect(names).toHaveCount(EXAMPLES.length);
+  expect(
+    await names.evaluateAll((boxes) => boxes.map((box) => (box as HTMLInputElement).value)),
+  ).toEqual([
+    await message(serviceWorker, 'exampleJudging'),
+    await message(serviceWorker, 'exampleThinking'),
+    await message(serviceWorker, 'exampleHelp'),
+  ]);
+
+  await addImage(library, 'mine.png', '#ff00ff');
+  await expect(names).toHaveCount(EXAMPLES.length + 1);
+  // Memes are listed in the order they were added: the examples, then this one.
+  const mine = library.getByRole('listitem').filter({ has: names }).last();
+  await expect(
+    mine.getByRole('combobox', { name: await message(serviceWorker, 'slotLabel') }),
+  ).toHaveValue('1');
+});
+
+test('an example can be shown on a call straight away', async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  // A meme can only go on air while a camera is live.
+  await startCall(context);
+  const popup = await openPopup(context, extensionId);
+  const thinking = await message(serviceWorker, 'exampleThinking');
+
+  await popup
+    .getByRole('button', { name: await message(serviceWorker, 'showMeme', thinking) })
+    .click();
+
+  // The status only names a meme once the call tab reports its frames going out.
+  await expect(popup.getByTestId('status')).toContainText(
+    await message(serviceWorker, 'statusMeme', thinking),
+  );
+  await expect(
+    popup.getByRole('button', { name: await message(serviceWorker, 'showMeme', thinking) }),
+  ).toHaveAttribute('aria-pressed', 'true');
+});
 
 test('a meme added to the library is shown from the popup and taken down again', async ({
   context,
@@ -169,9 +230,15 @@ test('renaming, moving and deleting a meme on the library page', async ({
 }) => {
   const library = await openLibrary(context, extensionId);
   await addImage(library, 'draft.png', '#ff00ff');
+  await expect(
+    library.getByRole('button', { name: await message(serviceWorker, 'showMeme', 'draft') }),
+  ).toBeVisible();
   const call = await startCall(context);
+  const names = await nameBoxes(library, serviceWorker);
+  // Memes are listed in the order they were added: the examples, then this one.
+  const card = library.getByRole('listitem').filter({ has: names }).last();
 
-  const name = library.getByRole('textbox', { name: await message(serviceWorker, 'nameLabel') });
+  const name = card.getByRole('textbox', { name: await message(serviceWorker, 'nameLabel') });
   await name.fill('This is fine');
   await name.press('Enter');
   const renamed = library.getByRole('button', {
@@ -179,7 +246,7 @@ test('renaming, moving and deleting a meme on the library page', async ({
   });
   await expect(renamed).toBeVisible();
 
-  await library
+  await card
     .getByRole('combobox', { name: await message(serviceWorker, 'slotLabel') })
     .selectOption('7');
   await serviceWorker.evaluate(() => {
@@ -189,13 +256,11 @@ test('renaming, moving and deleting a meme on the library page', async ({
   await expect.poll(() => farEnd(call)).toBe('magenta');
 
   // Deleting the meme that is on air also takes it off the call.
-  await library.getByRole('button', { name: await message(serviceWorker, 'deleteButton') }).click();
-  await library
-    .getByRole('button', { name: await message(serviceWorker, 'deleteConfirm') })
-    .click();
+  await card.getByRole('button', { name: await message(serviceWorker, 'deleteButton') }).click();
+  await card.getByRole('button', { name: await message(serviceWorker, 'deleteConfirm') }).click();
   await expect(renamed).toHaveCount(0);
   await expect.poll(() => farEnd(call)).toBe('camera');
-  await expect(library.getByText(await message(serviceWorker, 'emptyLibrary'))).toBeVisible();
+  await expect(names).toHaveCount(EXAMPLES.length);
 });
 
 test('a file that is not an image is reported and nothing is added', async ({
@@ -214,7 +279,7 @@ test('a file that is not an image is reported and nothing is added', async ({
   await expect(library.getByRole('alert')).toContainText(
     await message(serviceWorker, 'importFailed', 'notes.png'),
   );
-  await expect(library.getByText(await message(serviceWorker, 'emptyLibrary'))).toBeVisible();
+  await expect(await nameBoxes(library, serviceWorker)).toHaveCount(EXAMPLES.length);
 });
 
 test('the library survives a browser restart', async () => {
@@ -222,6 +287,7 @@ test('the library survives a browser restart', async () => {
 
   const first = await launchWithExtension(profile);
   const firstWorker = await serviceWorkerOf(first);
+  await examplesInstalled(firstWorker);
   const extensionId = new URL(firstWorker.url()).host;
   const library = await openLibrary(first, extensionId);
   await addImage(library, 'keeper.png', '#ff00ff');
