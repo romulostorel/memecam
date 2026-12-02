@@ -11,3 +11,6 @@ playwright-report/
 
 # `npm run package` output, uploaded to the Chrome Web Store
 memecam-*.zip
+
+# The progress log is the owner's working notes, kept locally (2026-12-02)
+docs/PROGRESS.md

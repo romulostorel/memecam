@@ -1,7 +1,7 @@
 # Implementation plan
 
 MemeCam is a Chrome extension that swaps the webcam feed for a meme during a
-call. This plan is the phase ladder; [PROGRESS.md](PROGRESS.md) tracks where
+call. This plan is the phase ladder; `PROGRESS.md`, kept locally, tracks where
 the work stands and [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) records why
 things are built the way they are.
 

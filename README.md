@@ -144,5 +144,5 @@ track it sends, after those effects.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): contexts, pipeline, flows, code map.
 - [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md): what was chosen, what
   was rejected, what was measured, and the open risks.
-- [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) and
-  [docs/PROGRESS.md](docs/PROGRESS.md): phases and where they stand.
+- [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md): phases and scope
+  cuts.

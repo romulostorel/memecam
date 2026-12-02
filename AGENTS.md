@@ -23,7 +23,8 @@ Key docs:
 - [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) — phases and
   scope cuts. Plays the role of `docs/PLAN.md` here; the name comes from the
   original brief.
-- [`docs/PROGRESS.md`](docs/PROGRESS.md) — done / in progress / next / backlog.
+- `docs/PROGRESS.md` — done / in progress / next / backlog. **Local only:**
+  gitignored, never committed (owner, 2026-12-02).
 - [`docs/TECHNICAL_DECISIONS.md`](docs/TECHNICAL_DECISIONS.md) — numbered
   decision records (TD-nnn) and open risks. Replaces `docs/adr/` here, for the
   same reason. A structural decision gets a TD entry before it lands.

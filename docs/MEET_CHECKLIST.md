@@ -30,4 +30,4 @@ Setup: load the extension, add three images, start a meeting at
 | 15  | Leave the call                                                | The camera light goes off.                                                                                                                   |
 
 If a step fails, open DevTools on the Meet tab and look for console lines
-starting with `[MemeCam]`, then note the step in [PROGRESS.md](PROGRESS.md).
+starting with `[MemeCam]`, then note the step in the local `docs/PROGRESS.md`.
