@@ -33,6 +33,16 @@ stores or sends them.
 
 Your microphone is passed through untouched; MemeCam does not read it.
 
+## Inside the Meet tab
+
+To show a picture the moment you press its key, MemeCam prepares some of your
+images inside a Meet tab while your camera is on there: those with a shortcut
+first, then the most used, up to 12, plus any picture you show. The code
+running on the Meet page, which includes Google Meet's own and that of any
+other extension you allow on meet.google.com, can technically read the images
+prepared there. MemeCam does not send them anywhere, and their names,
+shortcuts and usage counts stay in the extension.
+
 ## What leaves your device
 
 Only your video, inside the call you are in: while a picture is on screen, the
@@ -105,6 +115,17 @@ câmera são tratadas na memória, na aba do Meet, à medida que chegam. O MemeC
 nunca as grava, guarda ou envia.
 
 O som do seu microfone passa sem alteração; o MemeCam não o lê.
+
+## Dentro da aba do Meet
+
+Para mostrar uma imagem no instante em que você aperta o atalho, o MemeCam
+prepara algumas das suas imagens dentro da aba do Meet enquanto a câmera está
+ligada nela: primeiro as que têm atalho, depois as mais usadas, até 12, além
+de qualquer imagem que você mostrar. O código que roda na página do Meet, o
+que inclui o do próprio Google Meet e o de qualquer outra extensão que você
+permita em meet.google.com, consegue tecnicamente ler as imagens preparadas
+ali. O MemeCam não as envia a lugar nenhum, e os nomes, atalhos e contagens de
+uso delas ficam na extensão.
 
 ## O que sai do seu aparelho
 

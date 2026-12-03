@@ -90,5 +90,7 @@
   "mirrorNote": {
     "message": "Sua própria prévia na chamada aparece espelhada. Os outros participantes veem o meme do lado certo."
   },
-  "privacyNote": { "message": "As imagens nunca saem deste dispositivo." }
+  "privacyNote": {
+    "message": "As imagens ficam guardadas só neste navegador. O MemeCam não tem servidor."
+  }
 }

@@ -129,9 +129,11 @@ To release:
 - `storage`: settings and the meme list.
 - Access to `https://meet.google.com/*`: to run on call pages. No other site.
 
-Images are stored in the browser's local storage for this extension and are
-sent only into the call you are in, as your video. There is no server, no
-analytics and no network request made by the extension. The full policy is in
+Images are stored in the browser's local storage for this extension. While
+your camera is on in a Meet tab, up to 12 of them are prepared inside that tab
+so they show at once; the page's own code, and other extensions allowed on
+`meet.google.com`, can read them there. There is no server, no analytics and
+no network request made by the extension. The full policy is in
 [PRIVACY.md](PRIVACY.md).
 
 ## How it works
