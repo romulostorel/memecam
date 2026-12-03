@@ -173,6 +173,13 @@ checklist was completed on one (2026-12-02, see [Open risks](#open-risks)).
 - **Consequences:** Metadata and bytes can drift apart (a crash between the two
   writes). Import writes bytes first, delete removes metadata first, so the
   worst case is an orphaned blob, never a meme without its image.
+- **Amended 2026-12-02:** every state update is a read, a change and a write
+  of the whole object, so two in flight could drop each other's change; images
+  chosen while others were still being added were lost that way (seen as an
+  intermittent end-to-end failure on CI). Updates now hold a Web Lock
+  (`navigator.locks`) named after the state key. Extension pages and the
+  service worker share one origin, so the lock orders updates across all of
+  them. Call tabs write only the usage counts and are not covered.
 
 ## TD-007 — Keyboard shortcuts are nine fixed slots
 

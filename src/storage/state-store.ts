@@ -16,12 +16,20 @@ export async function readState(): Promise<PersistedState> {
   return parseState(stored[STATE_KEY]);
 }
 
-export async function updateState(
+/**
+ * Reads, changes and writes the state while holding a lock shared by every
+ * extension page and the service worker. Without it two updates in flight
+ * both read the same list and the second write drops the first one's change:
+ * images chosen while others were still being added vanished that way.
+ */
+export function updateState(
   change: (state: PersistedState) => PersistedState,
 ): Promise<PersistedState> {
-  const next = change(await readState());
-  await chrome.storage.local.set({ [STATE_KEY]: next });
-  return next;
+  return navigator.locks.request(STATE_KEY, async () => {
+    const next = change(await readState());
+    await chrome.storage.local.set({ [STATE_KEY]: next });
+    return next;
+  });
 }
 
 /** Calls `listener` with every new state, from any context. Returns the unsubscribe function. */

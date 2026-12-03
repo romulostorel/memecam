@@ -13,7 +13,7 @@ export function AddImages(): ReactElement {
     if (files.length === 0) return;
     setBusy(true);
     const failed: string[] = [];
-    // One at a time: each import rewrites the stored meme list.
+    // One at a time, so the memes are listed, and take slots, in the order chosen.
     for (const file of files) {
       try {
         await importMeme(file, t('defaultMemeName'));
