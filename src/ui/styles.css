@@ -594,6 +594,9 @@ html[data-surface='popup'] .grid {
   border: 1.5px dashed var(--line);
   border-radius: var(--radius);
   color: var(--muted);
+  /* Chrome's own stylesheet for extension pages sets the body to 75%, which
+     left the drop hint smaller than the disclosure under it. */
+  font-size: 13px;
   text-align: center;
   transition:
     border-color 100ms,
@@ -611,6 +614,12 @@ html[data-surface='popup'] .grid {
 
 .dropzone .link {
   color: var(--text);
+}
+
+.dropzone__note {
+  max-width: 64ch;
+  margin: 6px auto 0;
+  font-size: 12px;
 }
 
 .dropzone__errors {

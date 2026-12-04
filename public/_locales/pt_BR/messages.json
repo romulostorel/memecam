@@ -60,6 +60,9 @@
   "shortcutsButton": { "message": "Trocar teclas" },
   "dropHint": { "message": "Solte imagens aqui, ou" },
   "chooseFiles": { "message": "escolha arquivos" },
+  "importDisclosure": {
+    "message": "As imagens adicionadas ficam neste navegador. Com a câmera ligada no Meet, algumas são preparadas na aba para aparecer na hora, e a página e outras extensões nela conseguem lê-las ali."
+  },
   "importFailed": {
     "message": "Não foi possível ler $NAME$ como imagem.",
     "placeholders": { "name": { "content": "$1" } }
