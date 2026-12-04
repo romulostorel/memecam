@@ -64,6 +64,10 @@ export function AddImages(): ReactElement {
           {t('chooseFiles')}
         </button>
       </p>
+      {/* Shown where images are added, before any is: the store requires the
+          disclosure and the consenting action in the extension itself, not
+          only in the listing or the policy (User Data FAQ, entry 10). */}
+      <p className="dropzone__note">{t('importDisclosure')}</p>
       {unreadable.length > 0 && (
         <ul className="dropzone__errors" role="alert">
           {unreadable.map((name) => (

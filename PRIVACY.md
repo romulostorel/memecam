@@ -1,6 +1,6 @@
 # MemeCam privacy policy
 
-_Effective 2 December 2026. [Versão em português abaixo.](#política-de-privacidade-do-memecam)_
+_Effective 3 December 2026. [Versão em português abaixo.](#política-de-privacidade-do-memecam)_
 
 MemeCam is a Chrome extension that shows a picture of your choice in place of
 your camera during a Google Meet call. This policy describes what it does with
@@ -60,7 +60,12 @@ MemeCam itself makes no network requests.
 
 Your data is used only to show your chosen pictures in place of your camera.
 It is not sold, shared or transferred to anyone, and it is not used for
-advertising, credit decisions or any other purpose.
+advertising, credit decisions or any other purpose. MemeCam's use of your
+data complies with the
+[Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/policies),
+including its
+[Limited Use](https://developer.chrome.com/docs/webstore/program-policies/limited-use)
+requirements.
 
 ## Deleting your data
 
@@ -81,7 +86,7 @@ Use the contact details on MemeCam's Chrome Web Store page.
 
 # Política de privacidade do MemeCam
 
-_Em vigor desde 2 de dezembro de 2026._
+_Em vigor desde 3 de dezembro de 2026._
 
 O MemeCam é uma extensão do Chrome que mostra uma imagem escolhida por você no
 lugar da sua câmera durante uma chamada do Google Meet. Esta política descreve
@@ -144,7 +149,11 @@ privacidade do próprio Google. O MemeCam não faz nenhuma requisição de rede.
 
 Os seus dados servem apenas para mostrar as imagens escolhidas no lugar da sua
 câmera. Não são vendidos, compartilhados nem transferidos a ninguém, nem usados
-para publicidade, análise de crédito ou qualquer outra finalidade.
+para publicidade, análise de crédito ou qualquer outra finalidade. O uso dos
+seus dados pelo MemeCam segue a
+[Política de dados do usuário da Chrome Web Store](https://developer.chrome.com/docs/webstore/program-policies/policies),
+incluindo os requisitos de
+[uso limitado](https://developer.chrome.com/docs/webstore/program-policies/limited-use).
 
 ## Como apagar seus dados
 

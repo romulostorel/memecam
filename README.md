@@ -121,7 +121,8 @@ To release:
 3. The release workflow runs every check on that commit and publishes a GitHub
    release with `memecam-0.2.0.zip`. It fails if the tag and the manifest
    disagree.
-4. Upload the zip in the Chrome Web Store Developer Dashboard and submit it for
+4. Upload the zip in the Chrome Web Store Developer Dashboard, fill in its tabs
+   from [docs/STORE_LISTING.md](docs/STORE_LISTING.md), and submit it for
    review.
 
 ## Privacy and permissions

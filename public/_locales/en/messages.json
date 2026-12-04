@@ -58,6 +58,9 @@
   "shortcutsButton": { "message": "Change keys" },
   "dropHint": { "message": "Drop images here, or" },
   "chooseFiles": { "message": "choose files" },
+  "importDisclosure": {
+    "message": "Images you add stay in this browser. While your camera is on in Meet, some are prepared inside that tab to show at once, and the page and other extensions on it can read them there."
+  },
   "importFailed": {
     "message": "$NAME$ could not be read as an image.",
     "placeholders": { "name": { "content": "$1" } }

@@ -90,6 +90,19 @@ async function nameBoxes(library: Page, worker: Worker): Promise<Locator> {
   return library.getByRole('textbox', { name: await message(worker, 'nameLabel') });
 }
 
+test('the place to add images says where they are kept before any is added', async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const library = await openLibrary(context, extensionId);
+
+  await expect(
+    library.getByRole('button', { name: await message(serviceWorker, 'chooseFiles') }),
+  ).toBeVisible();
+  await expect(library.getByText(await message(serviceWorker, 'importDisclosure'))).toBeVisible();
+});
+
 test('a fresh install starts with the examples and leaves the keyed slots to the user', async ({
   context,
   serviceWorker,
